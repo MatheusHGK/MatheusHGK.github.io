@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matheus — Data Science</title>
+<meta name="description" content="Portfólio de projetos de Data Science, Machine Learning e GenAI.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #ece8e1; --ink: #111110; --ink2: #1b1b19; --muted: #7d786f; --line: #2c2b28;
+    --accent: #ff4f1f; --ease: cubic-bezier(.7, 0, .2, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body { font-family: "Inter Tight", system-ui, sans-serif; background: var(--paper); color: var(--ink); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  .mono { font-family: "Geist Mono", monospace; }
+
+  #map { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  #map.dragging { cursor: grabbing; }
+  #map.hovering { cursor: pointer; }
+
+  /* ---------- Interface sobre o mapa ---------- */
+  .ui { position: fixed; inset: 0; pointer-events: none; }
+  .ui > * { position: absolute; pointer-events: auto; transition: opacity .3s; }
+  .id { top: 28px; left: 32px; max-width: 380px; }
+  .id h1 { font-family: "Instrument Serif", serif; font-weight: 400; font-size: 64px; line-height: .9; letter-spacing: -.03em; }
+  .id h1 em { color: var(--accent); }
+  .id p { margin-top: 12px; font-size: 15px; line-height: 1.45; color: #4a4741; }
+  .id .links { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  .id .links a { font-family: "Geist Mono", monospace; font-size: 12px; padding: 7px 13px; border: 1px solid var(--ink); border-radius: 999px; background: rgba(236,232,225,.8); transition: .2s; }
+  .id .links a:hover { background: var(--ink); color: var(--paper); }
+  .status { top: 32px; right: 32px; font-size: 12px; display: flex; align-items: center; gap: 8px; }
+  .status i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: blink 1.6s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  .lang { top: 30px; right: 32px; display: flex; gap: 8px; z-index: 11; transition: right .6s var(--ease); }
+  body.popen .lang { right: calc(min(780px, 60vw) + 40px); }
+  .lang button { width: 38px; height: 28px; padding: 3px; border-radius: 7px; border: 1.5px solid transparent; opacity: .45; transition: .2s; display: grid; place-items: center; }
+  .lang button svg { width: 100%; height: 100%; border-radius: 3px; display: block; box-shadow: 0 0 0 1px rgba(17,17,16,.15); }
+  .lang button:hover { opacity: .85; }
+  .lang button.on { opacity: 1; border-color: var(--ink); }
+  .hint { left: 32px; bottom: 28px; font-size: 12px; color: var(--muted); }
+  .zoom { left: 32px; bottom: 56px; display: flex; gap: 6px; }
+  .zoom button { width: 34px; height: 34px; border: 1px solid var(--ink); border-radius: 50%; font-size: 15px; background: rgba(236,232,225,.85); transition: .2s; }
+  .zoom button:hover { background: var(--ink); color: var(--paper); }
+  .zoom button.wide { width: auto; padding: 0 14px; border-radius: 999px; font-family: "Geist Mono", monospace; font-size: 12px; }
+  .index { right: 20px; bottom: 16px; width: 290px; padding: 14px 16px 6px; background: rgba(236,232,225,.92); backdrop-filter: blur(4px); border-radius: 14px; }
+  .index h4 { font-family: "Geist Mono", monospace; font-weight: 400; font-size: 11px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; padding-bottom: 8px; border-bottom: 1px solid var(--ink); }
+  .index button { display: flex; width: 100%; gap: 12px; text-align: left; padding: 9px 0; border-bottom: 1px solid #cfc9bf; font-size: 14px; transition: padding .25s var(--ease), color .2s; }
+  .index button span { font-family: "Geist Mono", monospace; font-size: 11px; color: var(--muted); padding-top: 3px; min-width: 18px; }
+  .index button:hover, .index button.hot { padding-left: 8px; color: var(--accent); }
+  .index button.star span { color: var(--accent); }
+  .index button em { font-style: normal; display: block; }
+  .index button small { display: block; font-family: "Geist Mono", monospace; font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+  .index button.back { color: var(--muted); font-size: 13px; border-bottom: 0; padding-bottom: 4px; }
+  .faded { opacity: 0; pointer-events: none !important; }
+
+  /* ---------- Painel do projeto ---------- */
+  .panel {
+    position: fixed; top: 12px; right: 12px; bottom: 12px; width: min(780px, 60vw);
+    background: var(--ink); color: var(--paper); border-radius: 22px;
+    transform: translateX(calc(100% + 24px)); transition: transform .6s var(--ease);
+    display: flex; flex-direction: column; overflow: hidden; z-index: 10;
+  }
+  .panel.open { transform: none; }
+  .p-scroll { overflow-y: auto; padding: 26px 36px 30px; flex: 1; }
+  .p-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
+  .chip { font-family: "Geist Mono", monospace; font-size: 12px; border: 1px solid #3a3935; padding: 7px 13px; border-radius: 999px; transition: .2s; }
+  .chip:hover { background: var(--paper); color: var(--ink); }
+  .panel h2 { font-family: "Instrument Serif", serif; font-weight: 400; font-size: clamp(40px, 4vw, 60px); line-height: .95; letter-spacing: -.02em; margin: 22px 0 14px; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tags span { font-family: "Geist Mono", monospace; font-size: 11px; border: 1px solid #3a3935; padding: 4px 10px; border-radius: 999px; color: #bdb8ae; }
+  .p-top .org { font-weight: 500; color: var(--accent); }
+  .p-viz { position: relative; height: 170px; margin: 22px 0 8px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .p-viz canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .p-viz .cap { position: absolute; right: 12px; bottom: 10px; font-size: 10px; color: var(--muted); }
+
+  .sec { padding: 22px 0 4px; border-top: 1px solid var(--line); margin-top: 22px; }
+  .sec > h3 { font-family: "Geist Mono", monospace; font-weight: 400; font-size: 11px; color: var(--accent); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 12px; }
+  .sec p, .sec li { font-size: 15.5px; color: #d9d4ca; line-height: 1.55; }
+  .sec p + p { margin-top: 10px; }
+  .sec h4 { font-size: 17px; font-weight: 600; color: var(--paper); margin: 18px 0 6px; }
+  .sec h4:first-of-type { margin-top: 4px; }
+  .sec ul, .sec ol { padding-left: 20px; }
+  .sec li { margin-bottom: 6px; }
+  .sec b { color: var(--paper); font-weight: 600; }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+  .metric { border: 1px solid var(--line); border-radius: 14px; padding: 16px 16px 14px; }
+  .metric b { display: block; font-family: "Instrument Serif", serif; font-weight: 400; font-size: 38px; line-height: 1; color: var(--paper); letter-spacing: -.02em; }
+  .metric span { display: block; margin-top: 8px; font-size: 13px; color: #a9a39a; line-height: 1.4; }
+  .note { margin-top: 12px; font-size: 13.5px !important; color: #a9a39a !important; }
+
+  figure.dg { margin: 6px 0 18px; border: 1px solid var(--line); border-radius: 14px; padding: 18px 16px 12px; cursor: zoom-in; transition: border-color .2s; }
+  figure.dg:hover { border-color: #55534e; }
+  figure.dg svg { display: block; width: 100%; height: auto; }
+  figure.dg figcaption { margin-top: 10px; font-size: 12.5px; color: #a9a39a; }
+  .gv-main { position: relative; display: block; width: 100%; cursor: zoom-in; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+  .gv-main img { display: block; width: 100%; height: auto; }
+  .gv-zoom { position: absolute; right: 10px; bottom: 10px; font-size: 11px; background: rgba(17,17,16,.8); color: var(--paper); padding: 5px 10px; border-radius: 999px; opacity: 0; transition: opacity .2s; }
+  .gv-main:hover .gv-zoom { opacity: 1; }
+  .gv-bar { display: flex; align-items: flex-start; gap: 12px; margin-top: 12px; }
+  .gv-nav { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid #3a3935; color: var(--paper); font-size: 20px; line-height: 1; transition: .2s; }
+  .gv-nav:hover { background: var(--paper); color: var(--ink); }
+  .gv-cap { flex: 1; font-size: 14px !important; color: #d9d4ca !important; text-align: center; padding-top: 7px; }
+  .gv-cap i { font-style: normal; font-family: "Geist Mono", monospace; color: var(--accent); margin-right: 8px; font-size: 12px; }
+  .gv-thumbs { display: flex; gap: 8px; overflow-x: auto; margin-top: 12px; padding-bottom: 6px; }
+  .gv-thumbs button { flex: none; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; opacity: .55; transition: .2s; }
+  .gv-thumbs button.on, .gv-thumbs button:hover { opacity: 1; border-color: var(--accent); }
+  .gv-thumbs img { display: block; height: 48px; width: auto; }
+  .gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .gallery button { text-align: left; cursor: zoom-in; }
+  .gallery img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: top left; border-radius: 10px; border: 1px solid var(--line); display: block; transition: border-color .2s; }
+  .gallery button:hover img { border-color: var(--accent); }
+  .gallery small { display: block; margin-top: 6px; font-size: 12.5px; color: #a9a39a; line-height: 1.4; }
+  .gallery small i { font-style: normal; font-family: "Geist Mono", monospace; color: var(--accent); margin-right: 6px; }
+
+  .pub { display: block; border: 1px solid var(--line); border-radius: 14px; padding: 18px; transition: border-color .2s; }
+  .pub:hover { border-color: var(--accent); }
+  .pub b { display: block; font-family: "Instrument Serif", serif; font-weight: 400; font-size: 24px; line-height: 1.15; color: var(--paper); }
+  .pub span { display: block; margin-top: 8px; font-size: 13.5px; color: #a9a39a; }
+  .pub.code { margin-top: 10px; }
+  .pub.code span { margin-top: 0; color: var(--paper); font-size: 15px; }
+  .pub i { display: inline-block; margin-top: 12px; font-style: normal; font-family: "Geist Mono", monospace; font-size: 12px; color: var(--accent); }
+  .xlink { display: inline-block; margin: 4px 0 6px; font-family: "Geist Mono", monospace; font-size: 12.5px; color: var(--accent); border: 1px solid #3a3935; border-radius: 999px; padding: 8px 14px; transition: .2s; }
+  .xlink:hover { border-color: var(--accent); }
+  .p-nav { display: flex; justify-content: space-between; border-top: 1px solid var(--line); }
+  .p-nav button { flex: 1; padding: 16px; font-family: "Geist Mono", monospace; font-size: 12px; color: #bdb8ae; transition: .2s; }
+  .p-nav button + button { border-left: 1px solid var(--line); }
+  .p-nav button:hover { background: var(--ink2); color: var(--paper); }
+
+  /* ---------- Visualização ampliada ---------- */
+  .lb { position: fixed; inset: 0; z-index: 30; background: rgba(10,10,9,.92); display: none; flex-direction: column; align-items: center; justify-content: center; padding: 56px 72px 28px; }
+  .lb.show { display: flex; }
+  .lb-body { max-width: 1400px; width: 100%; flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
+  .lb-body img { max-width: 100%; max-height: 100%; border-radius: 10px; }
+  .lb-body svg { width: 100%; max-height: 100%; background: var(--ink); border-radius: 14px; padding: 28px; }
+  .lb-cap { color: #d9d4ca; font-size: 15px; margin-top: 16px; max-width: 900px; text-align: center; }
+  .lb-x { position: absolute; top: 18px; right: 22px; }
+  .lb .chip { color: var(--paper); }
+  .lb-arrow { position: absolute; top: 50%; transform: translateY(-50%); color: var(--paper); font-size: 28px; width: 48px; height: 48px; border-radius: 50%; border: 1px solid #3a3935; }
+  .lb-arrow:hover { background: var(--paper); color: var(--ink); }
+  .lb-prev { left: 14px; } .lb-next { right: 14px; }
+
+  @media (max-width: 760px) {
+    .id { left: 18px; top: 18px; right: 18px; }
+    .id h1 { font-size: 46px; }
+    .id p { font-size: 13px; }
+    .index { display: none; }
+    .lang { top: 22px; right: 14px; }
+    body.popen .lang { right: 14px; }
+    .id { right: 100px !important; }
+    .hint { left: 18px; bottom: 16px; }
+    .zoom { left: 18px; bottom: 42px; }
+    .panel { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; height: 80vh; transform: translateY(calc(100% + 16px)); }
+    .p-scroll { padding: 20px; }
+    .gallery { grid-template-columns: 1fr; }
+    .lb { padding: 56px 8px 20px; }
+    .lb-arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="map" aria-label="Mapa interativo de projetos"></canvas>
+
+<div class="ui">
+  <div class="id" id="id">
+    <h1>Mat<em>h</em>eus</h1>
+    <p id="bio">Cientista de dados. Construo modelos que saem do notebook e entram em produção.</p>
+    <div class="links">
+      <a href="https://github.com/MatheusHGK" target="_blank">github</a>
+      <a href="https://www.linkedin.com/in/matheus-gobbo" target="_blank">linkedin</a>
+      <a href="mailto:matheuspsgk@gmail.com">matheuspsgk@gmail.com</a>
+      <a href="curriculo.pdf" target="_blank" id="cvlink">currículo</a>
+    </div>
+  </div>
+  <div class="lang" id="lang">
+    <button data-l="pt" aria-label="Português"><svg viewBox="0 0 28 20"><rect width="28" height="20" fill="#009c3b"/><path d="M14 2.5 25.5 10 14 17.5 2.5 10z" fill="#ffdf00"/><circle cx="14" cy="10" r="4.3" fill="#002776"/><path d="M9.9 9.2c2.6-.5 5.6.1 8 1.6" stroke="#fff" stroke-width=".8" fill="none"/></svg></button>
+    <button data-l="en" aria-label="English"><svg viewBox="0 0 28 20"><rect width="28" height="20" fill="#fff"/><g fill="#b22234"><rect y="0" width="28" height="1.54"/><rect y="3.08" width="28" height="1.54"/><rect y="6.15" width="28" height="1.54"/><rect y="9.23" width="28" height="1.54"/><rect y="12.31" width="28" height="1.54"/><rect y="15.38" width="28" height="1.54"/><rect y="18.46" width="28" height="1.54"/></g><rect width="12" height="10.77" fill="#3c3b6e"/><g fill="#fff"><circle cx="2" cy="2" r=".55"/><circle cx="5" cy="2" r=".55"/><circle cx="8" cy="2" r=".55"/><circle cx="11" cy="2" r=".55"/><circle cx="3.5" cy="4.3" r=".55"/><circle cx="6.5" cy="4.3" r=".55"/><circle cx="9.5" cy="4.3" r=".55"/><circle cx="2" cy="6.6" r=".55"/><circle cx="5" cy="6.6" r=".55"/><circle cx="8" cy="6.6" r=".55"/><circle cx="11" cy="6.6" r=".55"/><circle cx="3.5" cy="8.9" r=".55"/><circle cx="6.5" cy="8.9" r=".55"/><circle cx="9.5" cy="8.9" r=".55"/></g></svg></button>
+  </div>
+  <div class="zoom" id="zoomui">
+    <button id="zin" aria-label="Aproximar">+</button>
+    <button id="zout" aria-label="Afastar">−</button>
+    <button id="zfit" class="wide">centralizar</button>
+  </div>
+  <div class="hint mono" id="hint">arraste para navegar · scroll para zoom · clique num projeto</div>
+  <nav class="index" id="index"><h4>índice</h4></nav>
+</div>
+
+<aside class="panel" id="panel" aria-hidden="true">
+  <div class="p-scroll" id="p-scroll"></div>
+  <div class="p-nav"><button id="p-prev">← anterior</button><button id="p-next">próximo →</button></div>
+</aside>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true">
+  <button class="chip lb-x" id="lb-x">fechar ✕</button>
+  <button class="lb-arrow lb-prev" id="lb-prev" aria-label="Anterior">‹</button>
+  <div class="lb-body" id="lb-body"></div>
+  <div class="lb-cap" id="lb-cap"></div>
+  <button class="lb-arrow lb-next" id="lb-next" aria-label="Próximo">›</button>
+</div>
+
+<script>
+/* =====================================================================
+   DESENHOS DE ARQUITETURA
+   nós {id, x, y, w, h, t (título, "|" quebra linha), s (subtítulo), k}
+   k = "hl" (destaque laranja) | "src" (tracejado: fonte/dado) | vazio
+   ===================================================================== */
+const DIAGRAMS = {
+  reco_fix: {
+    w: 720, h: 96, title: "Teste A/B das vitrines na Insider",
+    nodes: [
+      { id: "pdp", x: 0, y: 14, w: 150, h: 70, t: "Página de produto", s: "abaixo da foto" },
+      { id: "ab", x: 190, y: 14, w: 150, h: 70, t: "Teste A/B · Insider", s: "13+ estratégias|motores e variações" },
+      { id: "vit", x: 380, y: 14, w: 150, h: 70, t: "3 vitrines vencedoras", s: "vistos · similares|maiores descontos" },
+      { id: "ads", x: 570, y: 14, w: 150, h: 70, t: "VTEX Ads", s: "3 de 15 itens|patrocinados", k: "hl" }
+    ],
+    edges: [["pdp", "ab"], ["ab", "vit"], ["vit", "ads"]],
+    cap: "Mais de 13 estratégias disputaram o espaço; ficaram as 3 de maior receita direta, que depois receberam o VTEX Ads."
+  },
+  reco_sim: {
+    w: 720, h: 196, title: "Deploy da vitrine de similar disponível",
+    nodes: [
+      { id: "ind", x: 0, y: 62, w: 140, h: 72, t: "Produto|indisponível", s: "no CEP do cliente" },
+      { id: "fn", x: 180, y: 62, w: 150, h: 72, t: "Azure Function", s: "~R$ 440/mês", k: "hl" },
+      { id: "dbx", x: 370, y: 6, w: 160, h: 62, t: "Databricks", s: "Live Tables · similares", k: "src" },
+      { id: "vtx", x: 370, y: 128, w: 160, h: 62, t: "API VTEX", s: "entrega no CEP", k: "src" },
+      { id: "json", x: 570, y: 62, w: 150, h: 72, t: "JSON → vitrine", s: "só similares|entregáveis" }
+    ],
+    edges: [["ind", "fn"], ["fn", "dbx", { both: 1 }], ["fn", "vtx", { both: 1 }], ["fn", "json"]],
+    cap: "Deploy próprio: a function cruza os similares do Databricks com a entrega da VTEX e devolve um JSON pronto para a vitrine."
+  },
+  reco_lst: {
+    w: 720, h: 170, title: "Listas para CRM e vendedores",
+    nodes: [
+      { id: "src", x: 0, y: 52, w: 150, h: 66, t: "Databricks", s: "vendas · carrinhos|clientes", k: "src" },
+      { id: "lst", x: 190, y: 52, w: 160, h: 66, t: "Listas", s: "geradas por regra|e prioridade" },
+      { id: "ven", x: 420, y: 4, w: 300, h: 66, t: "Vendedores · venda ativa", s: "carrinho abandonado · venda de serviço", k: "hl" },
+      { id: "crm", x: 420, y: 100, w: 300, h: 66, t: "CRM", s: "venda de serviço · tempo de recompra", k: "hl" }
+    ],
+    edges: [["src", "lst"], ["lst", "ven"], ["lst", "crm"]],
+    cap: "A venda de serviço é dividida entre os dois canais; o tempo de recompra fica só no CRM."
+  },
+  camp: {
+    w: 720, h: 256, title: "Proposta e pagamento de comissão",
+    lanes: [[12, "PROPOSTA"], [142, "COMISSÃO E ACOMPANHAMENTO"]],
+    nodes: [
+      { id: "sp", x: 0, y: 26, w: 128, h: 76, t: "Briefing", s: "SharePoint", k: "src" },
+      { id: "la", x: 148, y: 26, w: 128, h: 76, t: "Logic Apps", s: "copia para o Blob|e dispara o job" },
+      { id: "jb", x: 296, y: 26, w: 128, h: 76, t: "Job Databricks", s: "prêmio por SKU|split por cargo" },
+      { id: "pp", x: 444, y: 26, w: 128, h: 76, t: "Proposta", s: "PPT/PDF com logo|versão em pontos", k: "hl" },
+      { id: "out", x: 592, y: 26, w: 128, h: 76, t: "SharePoint", s: "pasta do time" },
+      { id: "bt", x: 0, y: 160, w: 128, h: 76, t: "Briefings|tabelados", s: "+ vendas", k: "src" },
+      { id: "ap", x: 148, y: 160, w: 128, h: 76, t: "Apuração", s: "vendas válidas|devoluções" },
+      { id: "cm", x: 296, y: 160, w: 128, h: 76, t: "Comissão", s: "vendedor · supervisor|gerente", k: "hl" },
+      { id: "gn", x: 444, y: 160, w: 128, h: 76, t: "Genie", s: "andamento de|cada campanha" },
+      { id: "al", x: 592, y: 160, w: 128, h: 76, t: "Alertas", s: "para o gestor" }
+    ],
+    edges: [["sp", "la"], ["la", "jb"], ["jb", "pp"], ["pp", "out"], ["bt", "ap"], ["ap", "cm"], ["cm", "gn"], ["gn", "al"]],
+    cap: "A proposta sai sozinha a partir do briefing; depois, a mesma base calcula a comissão e alimenta o acompanhamento."
+  },
+  mix: {
+    w: 720, h: 116, title: "Abertura e fechamento de mix",
+    nodes: [
+      { id: "s", x: 0, y: 14, w: 128, h: 88, t: "Dados do dia", s: "mix aberto · vendas|estoque · pedidos", k: "src" },
+      { id: "r", x: 148, y: 14, w: 128, h: 88, t: "7 regras", s: "do time de supply" },
+      { id: "g", x: 296, y: 14, w: 128, h: 88, t: "Trava do CD", s: "não fecha CD que|abastece loja ativa", k: "hl" },
+      { id: "l", x: 444, y: 14, w: 128, h: 88, t: "Listas", s: "abrir · fechar" },
+      { id: "o", x: 592, y: 14, w: 128, h: 88, t: "Aprovação", s: "Delta + Excel|no Teams" }
+    ],
+    edges: [["s", "r"], ["r", "g"], ["g", "l"], ["l", "o"]],
+    cap: "As regras saem das planilhas e viram código; a trava garante que nenhuma loja fique sem reposição."
+  },
+  conc: {
+    w: 720, h: 170, title: "Conciliação de pagamento dos marketplaces",
+    nodes: [
+      { id: "mk", x: 0, y: 4, w: 170, h: 70, t: "Marketplaces", s: "Casas Bahia · Mercado Livre|Amazon", k: "src" },
+      { id: "fs", x: 0, y: 96, w: 170, h: 70, t: "Fast Shop", s: "vendas · devoluções|refaturamento", k: "src" },
+      { id: "c", x: 250, y: 50, w: 200, h: 70, t: "Conciliação", s: "Databricks · ~400 compras/dia", k: "hl" },
+      { id: "o", x: 530, y: 50, w: 190, h: 70, t: "Valor devido", s: "e só as diferenças|para conferir" }
+    ],
+    edges: [["mk", "c"], ["fs", "c"], ["c", "o"]],
+    cap: "As bases passam a conversar: o que antes era conferido compra a compra sai conciliado."
+  },
+  prev: {
+    w: 720, h: 282, title: "Arquitetura da previsão de demanda",
+    nodes: [
+      { id: "f", x: 0, y: 14, w: 160, h: 80, t: "Fontes", s: "vendas · estoque|campanha · mídia", k: "src" },
+      { id: "m", x: 186, y: 14, w: 160, h: 80, t: "Databricks", s: "Bronze → Silver → Gold" },
+      { id: "p", x: 372, y: 14, w: 160, h: 80, t: "Painel de features", s: "PySpark · lags|calendário · estoque|preço relativo" },
+      { id: "g", x: 558, y: 14, w: 162, h: 80, t: "Grid de modelos", s: "CatBoost · LightGBM|XGBoost · GBR|2.500+ combinações", k: "hl" },
+      { id: "t", x: 558, y: 186, w: 162, h: 80, t: "Previsão por|categoria", s: "em cada loja/CD|a cada quinzena" },
+      { id: "r", x: 372, y: 186, w: 160, h: 80, t: "Divisão por|produto", s: "categoria → SKU|modelo global" },
+      { id: "o", x: 186, y: 186, w: 160, h: 80, t: "Compras e|abastecimento", s: "SKU × loja/CD × quinzena" },
+      { id: "res", x: 0, y: 186, w: 160, h: 80, t: "MAPE ~70% → <50%", s: "meta da área", k: "hl" }
+    ],
+    edges: [["f", "m"], ["m", "p"], ["p", "g"], ["g", "t", { label: "validação temporal" }], ["t", "r"], ["r", "o"], ["o", "res"]],
+    cap: "Validação com 3 folds temporais e as 2 últimas quinzenas intocadas. Melhor modelo escolhido por categoria, com parada antecipada em todas as combinações."
+  },
+  genie: {
+    w: 720, h: 116, title: "Fluxo das Genies por assunto",
+    nodes: [
+      { id: "a", x: 0, y: 14, w: 112, h: 88, t: "Fontes", s: "ERP · VTEX|pesquisas", k: "src" },
+      { id: "b", x: 132, y: 14, w: 112, h: 88, t: "Ingestão|e ETL", s: "Databricks" },
+      { id: "c", x: 264, y: 14, w: 126, h: 88, t: "200+ skills", s: "medidas · filtros|exemplos · regras" },
+      { id: "d", x: 410, y: 14, w: 182, h: 88, t: "Genies|por assunto", s: "cliente · satisfação|pricing · supply · vendas", k: "hl" },
+      { id: "e", x: 612, y: 14, w: 108, h: 88, t: "Operação", s: "perguntas em|linguagem|natural" }
+    ],
+    edges: [["a", "b"], ["b", "c"], ["c", "d"], ["d", "e", { both: 1 }]],
+    cap: "Os dados chegam tratados e a regra de negócio vira skill: a operação pergunta e recebe a métrica já calculada do jeito certo."
+  },
+  train: {
+    w: 720, h: 200, title: "Simulador de cliente",
+    nodes: [
+      { id: "v", x: 0, y: 64, w: 130, h: 72, t: "Vendedor", s: "fala pelo microfone" },
+      { id: "c", x: 170, y: 64, w: 170, h: 72, t: "Cliente virtual", s: "Azure OpenAI Realtime|avatar gerado por IA", k: "hl" },
+      { id: "t", x: 380, y: 64, w: 150, h: 72, t: "Transcrição", s: "gravada para análise" },
+      { id: "a", x: 570, y: 4, w: 150, h: 72, t: "Avaliação", s: "5 critérios|nota e feedback", k: "hl" },
+      { id: "g", x: 570, y: 124, w: 150, h: 72, t: "Evolução", s: "pontos e histórico" }
+    ],
+    edges: [["v", "c", { both: 1 }], ["c", "t"], ["t", "a"], ["t", "g"]],
+    cap: "A conversa por voz vira texto, e o texto vira nota, feedback e histórico de evolução do vendedor."
+  },
+  abast: {
+    w: 720, h: 196, title: "Genie para abastecimento",
+    nodes: [
+      { id: "p", x: 0, y: 62, w: 140, h: 72, t: "Planejamento", s: "pergunta em|linguagem natural" },
+      { id: "g", x: 180, y: 62, w: 150, h: 72, t: "Genie", s: "Encontrar SKU|semelhante", k: "hl" },
+      { id: "e", x: 370, y: 6, w: 170, h: 62, t: "Ranking de similares", s: "embeddings (ML & DL)", k: "src" },
+      { id: "f", x: 370, y: 128, w: 170, h: 62, t: "UC Function", s: "→ Azure Function", k: "src" },
+      { id: "r", x: 580, y: 62, w: 140, h: 72, t: "Similares|com estoque", s: "ordenados por|similaridade" }
+    ],
+    edges: [["p", "g"], ["g", "e", { both: 1 }], ["g", "f", { both: 1 }], ["g", "r"]],
+    cap: "Reaproveita duas peças do portfólio: os embeddings da Classificação e a Azure Function da vitrine de similar."
+  },
+  fastai: {
+    w: 720, h: 392, title: "FastAI como camada acima da plataforma",
+    nodes: [
+      { id: "u", x: 0, y: 10, w: 200, h: 74, t: "Usuário", s: "texto · áudio · arquivos|resposta · slides · planilha" },
+      { id: "fa", x: 260, y: 10, w: 200, h: 74, t: "FastAI", s: "assistente no Databricks", k: "hl" },
+      { id: "gw", x: 520, y: 10, w: 200, h: 74, t: "AI Gateway", s: "escolha da LLM|GLM · DeepSeek · Gemini · GPT" },
+      { id: "t1", x: 0, y: 170, w: 132, h: 80, t: "Genie One", s: "+ salas Genie" },
+      { id: "t2", x: 147, y: 170, w: 132, h: 80, t: "UC Functions", s: "ex.: similares|disponíveis" },
+      { id: "t3", x: 294, y: 170, w: 132, h: 80, t: "Vector Search", s: "índices vetoriais" },
+      { id: "t4", x: 441, y: 170, w: 132, h: 80, t: "MCPs", s: "web · Slack · Gmail" },
+      { id: "t5", x: 588, y: 170, w: 132, h: 80, t: "Python|e imagem", s: "cálculo · geração" },
+      { id: "dt", x: 0, y: 318, w: 720, h: 64, t: "Databricks · Unity Catalog", s: "tabelas Gold · modelos publicados como functions · governança e acessos", k: "src" }
+    ],
+    edges: [["u", "fa", { both: 1 }], ["fa", "gw", { both: 1 }], ["fa", "t1", { v: 1 }], ["fa", "t2", { v: 1 }], ["fa", "t3", { v: 1 }], ["fa", "t4", { v: 1 }], ["fa", "t5", { v: 1 }], ["t1", "dt", { v: 1 }], ["t2", "dt", { v: 1 }], ["t3", "dt", { v: 1 }]],
+    cap: "O FastAI orquestra o que já existe na plataforma: as Genies, os modelos publicados como functions e os índices vetoriais, tudo sob o Unity Catalog."
+  },
+  tbg: {
+    w: 720, h: 258, title: "Dividir para conquistar: MiniSom + GBR",
+    lanes: [[12, "TREINO"], [142, "PREVISÃO"]],
+    nodes: [
+      { id: "g", x: 0, y: 26, w: 160, h: 76, t: "Funções de Green", s: "289 mil amostras|18 ângulos", k: "src" },
+      { id: "n", x: 186, y: 26, w: 160, h: 76, t: "Normalização", s: "StandardScaler|MinMaxScaler" },
+      { id: "m", x: 372, y: 26, w: 160, h: 76, t: "MiniSom", s: "9 clusters|escolhidos por AIC/BIC" },
+      { id: "b", x: 558, y: 26, w: 162, h: 76, t: "9 submodelos GBR", s: "um por cluster", k: "hl" },
+      { id: "i", x: 0, y: 160, w: 160, h: 76, t: "Entrada", s: "contatos · energia|ângulo de torção", k: "src" },
+      { id: "c", x: 186, y: 160, w: 160, h: 76, t: "MiniSom", s: "identifica o cluster" },
+      { id: "p", x: 372, y: 160, w: 160, h: 76, t: "GBR do cluster", s: "prevê a condutância", k: "hl" },
+      { id: "r", x: 558, y: 160, w: 162, h: 76, t: "Resistência", s: "de quatro terminais|sem supercomputador" }
+    ],
+    edges: [["g", "n"], ["n", "m"], ["m", "b"], ["i", "c"], ["c", "p"], ["p", "r"], ["b", "p", { v: 1, dash: 1 }]],
+    cap: "A MiniSom separa o problema em 9 partes mais simples, e cada parte ganha o seu próprio Gradient Boosting."
+  },
+  clas: {
+    w: 720, h: 262, title: "Arquitetura da classificação de produtos",
+    lanes: [[12, "1 · BASE DE REFERÊNCIA"], [146, "2 · PRODUTO NOVO"]],
+    nodes: [
+      { id: "c", x: 0, y: 26, w: 160, h: 76, t: "Catálogo", s: "~80 mil produtos", k: "src" },
+      { id: "a", x: 186, y: 26, w: 160, h: 76, t: "AI Classify + LLM", s: "certa · errada · duvidosa|sugere subcategoria" },
+      { id: "r", x: 372, y: 26, w: 160, h: 76, t: "Revisão manual", s: "2% apontados|1,1% confirmados" },
+      { id: "b", x: 558, y: 26, w: 162, h: 76, t: "Base modelo", s: "classificação garantida", k: "hl" },
+      { id: "n", x: 0, y: 166, w: 120, h: 76, t: "Produto novo", s: "Fast Shop ou|Marketplace", k: "src" },
+      { id: "e", x: 138, y: 166, w: 120, h: 76, t: "Embedding", s: "gte-large|normalizado" },
+      { id: "k", x: 276, y: 166, w: 120, h: 76, t: "Top 3 similares", s: "produto escalar|contra a base" },
+      { id: "d", x: 414, y: 166, w: 124, h: 76, t: "Os 3 na mesma|subcategoria?", k: "hl" },
+      { id: "y", x: 600, y: 160, w: 120, h: 40, t: "Herda a hierarquia" },
+      { id: "no", x: 600, y: 210, w: 120, h: 40, t: "Revisão manual" }
+    ],
+    edges: [["c", "a"], ["a", "r"], ["r", "b"], ["n", "e"], ["e", "k"], ["k", "d"], ["d", "y", { label: "sim" }], ["d", "no", { label: "não" }], ["b", "k", { v: 1, dash: 1 }]],
+    cap: "A IA aponta os erros, a revisão confirma, e a base limpa vira referência para classificar todo produto novo, sem depender do cadastro do seller."
+  }
+};
+
+/* =====================================================================
+   CATEGORIAS E PROJETOS — EDITE AQUI os textos e números
+   pos = posição da categoria no mapa
+   ===================================================================== */
+const CATS = [
+  {
+    name: "IA", pos: [340, -60],
+    projects: [
+      {
+        short: "FastAI", title: "FastAI", viz: "agent",
+        lines: ["> monte uma apresentação das vendas de ontem", "→ Genie One · consultando Vendas", "→ 5 slides no padrão Fast Shop", "→ exportar para PPTX?"],
+        skills: ["Genie", "UC Functions", "LLM", "AI Gateway", "MCP", "Vector Search"],
+        cap: "pedido → ferramentas → entrega",
+        problema: "As áreas precisavam consultar dados, gerar arquivos e planos de ação, chamar endpoints externos, falar por áudio e escolher a LLM, e para cada coisa havia uma ferramenta diferente, ou nenhuma.",
+        solucao: `<p>Assistente construído no Databricks que reúne tudo num só lugar: conversa com as Genies (inclusive a Genie One), usa functions do Unity Catalog, como a de similares disponíveis, consulta endpoints externos, aceita áudio, gera apresentações, planilhas e imagens no padrão Fast Shop e deixa o usuário escolher a LLM pelo AI Gateway.</p>`,
+        metricas: [["5+", "LLMs disponíveis via AI Gateway"], ["1", "assistente para dados, arquivos, áudio e imagem"]],
+        nota: "Resultado: ganho de produtividade. As áreas passaram a consultar dados e gerar materiais sem depender do time de dados.",
+        diagramas: ["fastai"],
+        galeria: [
+          ["fastai-01.png", "Tela inicial do assistente de IA da Fast Shop."],
+          ["fastai-02.png", "Escolha da LLM via Databricks AI Gateway: GLM, DeepSeek, Gemini e GPT."],
+          ["fastai-03.png", "Ferramentas: Python, Genie One, geração de imagem e, para adicionar, Genie Agents, Unity Catalog Functions, Vector Search e MCPs."],
+          ["fastai-04.png", "Salas Genie disponíveis como ferramenta: o usuário escolhe com quais dados a conversa trabalha."],
+          ["fastai-05.png", "Functions do Unity Catalog, entre elas a de recomendação de similares disponíveis."],
+          ["fastai-06.png", "O assistente pergunta o que falta e gera a apresentação no padrão Fast Shop."],
+          ["fastai-07.png", "Estúdio de slides com exportação para PPTX e custo da sessão por modelo."],
+          ["fastai-08.png", "Skills: apresentações, planilhas, gráficos, ajuste de apresentação e imagens. O usuário pode criar as suas."],
+          ["fastai-09.png", "Design system da Fast Shop aplicado a tudo que a IA gera."],
+          ["fastai-10.png", "Conexões MCP do workspace: web search, Slack e Gmail."],
+          ["fastai-11.png", "Personas e system prompt por conversa."],
+          ["fastai-12.png", "Preferências: tema, idioma e modelo de geração de imagem."]
+        ]
+      },
+      {
+        short: "Genies por assunto", title: "Genies por assunto para a operação", viz: "agent",
+        lines: ["> qual a margem da linha de TV na regional Sul?", "→ Genie de Pricing, Supply e Vendas", "→ medida: margem bruta · filtro: 1P", "→ resposta com o período e a meta da linha"],
+        skills: ["Genie", "SQL", "Unity Catalog", "Databricks"],
+        cap: "pergunta → dados → resposta",
+        problema: "Havia muitos dashboards de Power BI com poucos acessos, e perguntas simples sobre dados dependiam do time de dados para virar consulta.",
+        solucao: `
+          <p>Montei Genies do Databricks separadas por assunto, cada uma com as suas tabelas e regras de negócio, para que a operação pergunte em linguagem natural e receba a resposta já com a métrica certa:</p>
+          <ul><li><b>Cliente:</b> visão consolidada do cliente.</li>
+          <li><b>Pesquisas de satisfação:</b> o desempenho da Fast Shop na visão do cliente.</li>
+          <li><b>Pricing, supply e vendas:</b> faturamento, margem, metas e portfólio de produtos.</li></ul>
+          <h4>Como cada Genie aprende o negócio</h4>
+          <p>Em vez de depender de instruções em texto livre, a lógica de negócio virou estrutura: medidas, filtros e campos calculados em SQL, consultas de exemplo e instruções curtas. No total, <b>mais de 200 skills</b> foram criadas, como:</p>
+          <ul><li>faturamento, margem bruta, devolução, ticket médio e clientes únicos;</li>
+          <li>a matriz de portfólio da Fast Shop, que classifica cada SKU por margem e faturamento;</li>
+          <li>metas diárias por linha e metas por SKU com rateio proporcional ao período consultado;</li>
+          <li>separação entre venda própria (1P) e marketplace (3P), e padronização de nomes de regionais e canais.</li></ul>`,
+        metricas: [["200+", "skills criadas: medidas, filtros, consultas de exemplo e instruções"]],
+        nota: "Resultado: ganho de produtividade, com menos dependência do time de dados e menos dashboards para manter.",
+        diagramas: ["genie"]
+      },
+      {
+        short: "Treinamento de vendedores", title: "Simulador de cliente para treinar vendedores", viz: "agent",
+        lines: ["Cliente: tô procurando uma TV para a sala…", "Vendedor: qual o tamanho do ambiente?", "→ transcrição gravada", "→ nota em 5 critérios + feedback"],
+        skills: ["Azure OpenAI Realtime", "LLM", "FastAPI", "Gamificação"],
+        cap: "conversa por voz → transcrição → avaliação",
+        problema: "O treinamento de vendedores novos precisava ser reformulado: faltava um jeito de praticar o atendimento antes de estar com o cliente real e de medir onde cada vendedor precisa melhorar.",
+        solucao: `
+          <h4>Simulador de cliente por voz</h4>
+          <p>O vendedor conversa por voz, em português, com um cliente virtual que tem rosto e personalidade. A conversa acontece em tempo real com o Azure OpenAI Realtime, fala com fala, e o avatar do cliente é gerado por IA. O cenário simula uma venda real, como a compra de uma TV, seguindo a filosofia de atendimento da Fast Shop.</p>
+          <h4>Avaliação a partir da escrita</h4>
+          <p>Toda a conversa é transcrita e gravada para análise posterior. Ao final, um modelo lê a transcrição, dá uma nota em 5 critérios de atendimento e devolve o feedback ao vendedor, que acumula pontos e acompanha a evolução, com gamificação.</p>
+          <h4>Do protótipo ao produto</h4>
+          <p>O protótipo rodou em deploy local, no próprio computador, e resolvi problemas típicos de voz em tempo real, como o eco em que a IA ouvia a própria fala. Depois, construí o backend em FastAPI e desenhei a arquitetura de produção em Azure para levar o simulador a todos os vendedores, inclusive dentro do app que eles já usam.</p>
+          <h4>Auxiliar de vendas</h4>
+          <p>Além do simulador, um assistente apoia os vendedores no dia a dia.</p>`,
+        metricas: [],
+        diagramas: ["train"]
+      },
+      {
+        short: "LLM para abastecimento", title: "LLM para abastecimento: similar com estoque", viz: "agent",
+        lines: ["> SKU 123 sem estoque. Qual similar tem?", "→ similares pelo embedding de produto", "→ checando disponibilidade no CEP", "→ 3 opções com estoque, por similaridade"],
+        skills: ["Genie", "UC Functions", "Embeddings", "Azure Functions"],
+        cap: "falta → similar disponível",
+        problema: "Quando um produto falta, o planejamento precisa achar rápido um substituto parecido que tenha estoque, e fazer isso à mão, SKU por SKU, era lento.",
+        solucao: `
+          <p>Uma Genie dedicada, “Encontrar SKU semelhante”, onde o planejamento pergunta em linguagem natural. Ela combina duas peças que já existiam:</p>
+          <ul><li><b>Similaridade:</b> o ranking de produtos parecidos vem do mesmo modelo de embeddings usado na Classificação de produtos (aba ML & DL), ordenado pela similaridade de cosseno.</li>
+          <li><b>Disponibilidade:</b> uma function do Unity Catalog chama a mesma Azure Function da vitrine de similar disponível (aba Recomendação) e devolve só o que tem estoque para entrega.</li></ul>
+          <p>Assim, uma pergunta como “qual similar do SKU X tem estoque?” vira uma resposta pronta, com os substitutos ordenados por similaridade.</p>
+          <a class="xlink" href="#" data-go="1,0">ver Classificação de produtos (ML & DL) →</a> <a class="xlink" href="#" data-go="2,1">ver Similar disponível (Recomendação) →</a>`,
+        metricas: [],
+        diagramas: ["abast"]
+      }
+    ]
+  },
+  {
+    name: "ML & DL", pos: [20, -300],
+    projects: [
+      {
+        short: "Classificação de produtos", title: "Classificação de produtos com Deep Learning", viz: "clusters",
+        skills: ["Embeddings", "AI Classify", "Deep Learning"],
+        cap: "espaço de embeddings → categorias",
+        problema: "A Fast Shop tem cerca de 80 mil produtos, e 80% deles têm ciclo de vida de só 1 ano: modelos saem de linha e são substituídos o tempo todo. Com tanto produto novo para cadastrar, a classificação acumulava erros.",
+        solucao: `
+          <h4>1. Base de referência confiável</h4>
+          <p>O AI Classify e a IA generativa do Databricks avaliaram a classificação de cada produto (certa, errada ou duvidosa) e sugeriram a subcategoria correta. Os casos apontados foram revisados à mão, e o resultado virou a base modelo: todos os produtos classificados, com garantia de que estão certos.</p>
+          <h4>2. Classificação de produtos novos por similaridade</h4>
+          <p>Cada produto vira um vetor (embedding com o modelo gte-large). Com os vetores normalizados, o produto escalar equivale à similaridade de cosseno e é mais rápido de calcular. O produto novo é comparado com toda a base e busco os 3 mais parecidos: se os 3 estão na mesma subcategoria, ele herda a categoria, a subcategoria e toda a hierarquia do catálogo; se não, vai para revisão manual.</p>
+          <p>A mesma lógica classifica os produtos vendidos no Marketplace da Fast Shop, sem depender do cadastro feito pelo seller.</p>`,
+        metricas: [["2% → 1,1%", "apontados pela IA como errados, e confirmados na revisão"], ["80 mil", "produtos com base de referência limpa"], ["R$ 800", "custo total, incluindo os tokens do AI Classify"]],
+        diagramas: ["clas"]
+      },
+      {
+        short: "Previsão de demanda", title: "Previsão de demanda da Fast Shop", viz: "forecast",
+        skills: ["CatBoost", "LightGBM", "XGBoost", "PySpark", "Séries temporais"],
+        cap: "histórico · previsão · intervalo",
+        problema: "A Fast Shop precisava distribuir melhor os lotes de compra entre lojas e CDs. A previsão era feita só no agregado (SKU × Fast Shop), com MAPE de ~70%, e exigia uma agenda diária com 3 gerentes e seus analistas.",
+        solucao: `
+          <h4>Previsão em duas etapas, do geral para o detalhe</h4>
+          <ol><li><b>Por categoria:</b> primeiro, o modelo prevê quanto cada categoria de produto (TVs, geladeiras, notebooks…) vai vender em cada loja e CD, a cada quinzena.</li>
+          <li><b>Por produto:</b> depois, esse total é dividido entre os produtos da categoria, de acordo com a fatia prevista de cada um. Essa fatia vem de um modelo único para todos os produtos, para que um lançamento não comece com previsão zero.</li></ol>
+          <h4>Dados e features</h4>
+          <p>O ponto de partida era só a série histórica de vendas. Fiz a ingestão de dados de campanha e mídia para trazer sinais externos. Cerca de 15 features candidatas: lags (1, 2, 3 e 24 quinzenas), médias móveis e máximos, calendário e feriados, disponibilidade em estoque e, no rateio, preço relativo, a feature que mais reduziu o erro do share. Elas foram combinadas em 6 conjuntos, do mínimo ao completo, mais um escolhido por ablação.</p>
+          <h4>Modelos e validação</h4>
+          <p>CatBoost, LightGBM, XGBoost e Gradient Boosting, comparados subcategoria a subcategoria, em versão global e local. Validação temporal com 3 folds e as 2 últimas quinzenas reservadas, fora de toda a seleção. Parametrização reproduzível: primeiro o número de árvores, depois a profundidade, com parada antecipada quando a melhora fica abaixo de 1% por 3 pontos seguidos.</p>`,
+        metricas: [["70% → <50%", "erro médio da previsão (MAPE) por produto, loja/CD e quinzena, atingindo a meta da área"], ["9 de 11", "categorias de produto com erro abaixo de 17% na previsão por categoria, contra 30% a 36% do modelo anterior"], ["2.500+", "combinações de features, modelos e parâmetros testadas"]],
+        nota: "A meta vale para o catálogo excluindo caixas de som e antenas, categorias de demanda empurrada: tudo que chegava vendia em horas, então prever não agregava valor.",
+        custo: "R$ 1.200 em processamento, da criação à parametrização. O custo foi alto porque não havia GPU disponível e tudo rodou em CPU; numa GPU 4 vezes mais barata, o mesmo trabalho sairia por cerca de R$ 300.",
+        diagramas: ["prev"]
+      },
+      {
+        short: "Previsão de resistência em nanodispositivo quântico", title: "Previsão de resistência em nanodispositivo quântico", viz: "moire", org: "Mestrado · Mackenzie",
+        skills: ["MiniSom", "Gradient Boosting", "Clusterização", "Física computacional"],
+        cap: "duas camadas torcidas → padrão moiré",
+        problema: "No mestrado, estudei o transporte quântico em dispositivos de grafeno bicamada torcido (TBG). Calcular a resistência desses dispositivos exige a matriz de condutâncias, obtida por funções de Green: a etapa mais cara, com cerca de 3 horas de simulação em supercomputador para cada caso.",
+        solucao: `
+          <p>Tratei o cálculo das condutâncias como um problema de previsão: cada condutância é função dos contatos de entrada e saída, da energia de Fermi e do ângulo de torção. Um único modelo não deu conta da relação entre essas variáveis, então montei uma estratégia de <b>dividir para conquistar</b>:</p>
+          <ol><li><b>Dados:</b> mais de 289 mil amostras geradas com funções de Green, em 18 ângulos de torção (1,17° a 4°) e energias de −40 a 40 meV, normalizadas com StandardScaler e MinMaxScaler.</li>
+          <li><b>Clusterização:</b> uma rede neural MiniSom (mapa auto-organizável) separa os dados em 9 clusters, número escolhido pelos critérios AIC e BIC.</li>
+          <li><b>Submodelos:</b> um Gradient Boosting Regressor por cluster, com learning rate, número de árvores e profundidade ajustados pela curva de erro de validação.</li>
+          <li><b>Previsão:</b> a MiniSom identifica o cluster de cada entrada e o submodelo desse cluster prevê a condutância, que entra no cálculo da resistência de quatro terminais.</li></ol>
+          <p>Também testei MLP e SVR nos 9 clusters; o GBR teve o melhor desempenho. O modelo foi validado em ângulos de torção que não estavam no treino.</p>
+          <p>Ao longo do mestrado também desenvolvi modelos de Machine Learning e Deep Learning para otimização, classificação, previsão e clusterização.</p>`,
+        metricas: [["3h → 0", "de espera por previsão, em computador comum em vez de supercomputador"], ["289 mil", "amostras de treino, em 18 ângulos de torção"], ["A1", "publicado na Physical Review B (2025)"]],
+        publicacao: ["Layer-resolved quantum transport in twisted bilayer graphene: Counterflow and machine learning predictions", "M. H. Gobbo Kuhn, L. A. Silva e D. A. Bahamon · Physical Review B 111, 235425 (2025)", "https://journals.aps.org/prb/abstract/10.1103/d98y-sv8j"],
+        codigo: "https://github.com/MatheusHGK/GBR_TBG",
+        diagramas: ["tbg"]
+      }
+    ]
+  },
+  {
+    name: "Recomendação", pos: [-340, -50],
+    projects: [
+      {
+        short: "Teste A/B de vitrines", title: "Teste A/B nas vitrines da página de produto da Fast Shop", viz: "reco",
+        skills: ["Insider (CRM)", "VTEX Ads", "Teste A/B"],
+        cap: "produto → produtos relacionados",
+        problema: "Quando assumi as vitrines da página de produto, havia uma única vitrine, sem nenhum anúncio.",
+        solucao: `<p>Montei um teste A/B nas vitrines da página de produto, dentro da Insider, a plataforma de CRM do site. Foram <b>mais de 13 estratégias testadas</b>, combinando diferentes motores de recomendação e variações de cada um, medindo receita direta e CTR.</p><p>Ficaram as 3 de maior receita direta, logo abaixo da foto do produto: <b>Vistos recentemente</b>, <b>Similares da categoria</b> e <b>Maiores descontos da categoria</b>. Nelas integrei o VTEX Ads, com 3 de cada 15 itens patrocinados.</p>`,
+        metricas: [["R$ 20 mi+", "por mês em venda direta nas 3 vitrines vencedoras"], ["10x", "receita de Ads nas vitrines"], ["13+", "estratégias de recomendação testadas"]],
+        custo: "Nenhum custo extra: a Insider já estava contratada.",
+        diagramas: ["reco_fix"]
+      },
+      {
+        short: "Similar disponível", title: "Vitrine de similar disponível na região", viz: "reco",
+        skills: ["Azure Functions", "API VTEX", "Embeddings"],
+        cap: "indisponível → similar que chega",
+        problema: "Se o produto estava indisponível na região do cliente, a página mostrava só um aviso: o cliente chegava e não tinha para onde ir.",
+        solucao: `<p>Quando o produto não pode ser entregue no CEP do cliente, a vitrine troca o beco sem saída por similares que chegam até ele.</p>
+          <h4>De onde vêm os similares</h4>
+          <p>Os similares vêm dos embeddings de produto do projeto de <b>Classificação de produtos</b>, na aba ML & DL: para cada produto, uma tabela guarda os 100 mais parecidos pela similaridade de cosseno, dentro da mesma classificação.</p>
+          <a class="xlink" href="#" data-go="1,0">ver Classificação de produtos (ML & DL) →</a>
+          <h4>Deploy próprio, fora do CRM</h4>
+          <p>A vitrine roda numa <b>Azure Function</b>. A cada chamada, ela busca os similares num endpoint do Databricks e consulta a simulação de compra da VTEX para cada um, com o CEP do cliente, para saber se entrega e por qual preço. Depois devolve um JSON só com o que pode ser entregue, na ordem de similaridade.</p>
+          <p>O teste rodou injetado no site e hoje a versão nativa está sendo construída pelo time do site. A mesma Function também é usada pela Genie de abastecimento, na aba IA.</p>`,
+        metricas: [["R$ 4 mi+", "em 30 dias de teste, em só 5 categorias"]],
+        custo: "Cerca de R$ 440 por mês para manter a Azure Function rodando.",
+        diagramas: ["reco_sim"]
+      },
+      {
+        short: "Cross-sell", title: "Lógica de cross-sell", viz: "reco",
+        skills: ["Regras de afinidade"],
+        cap: "produto → complementos",
+        problema: "A vitrine de cross-sell que existe hoje na página de produto é mantida à mão e cobre só cerca de 190 produtos.",
+        solucao: `<p>Desenhei a lógica para estender o cross-sell ao catálogo inteiro, com três tipos de recomendação:</p><ul><li><b>Afinidade:</b> produtos que se completam, como TV e soundbar. A afinidade vem da co-compra medida por <i>lift</i>, que mostra quanto um produto aparece junto com outro além do acaso, para não recomendar sempre o mais vendido da loja.</li><li><b>Acessório:</b> o que o produto exige para funcionar, como lava-louças e o sabão em cápsula da máquina. Os acessórios são ligados ao aparelho pelo modelo no nome, o que funciona até em lançamento, quando ainda não existe histórico de compra.</li><li><b>Serviço:</b> o serviço que acompanha o produto, como a instalação da TV ou da geladeira.</li></ul><p>No fim, os candidatos passam por filtros de estoque, diversidade (para a vitrine não encher de um só tipo de acessório) e faixa de preço.</p><p>Essa lógica é a base para aprimorar a vitrine de cross-sell que já existe hoje na página de produto da Fast Shop.</p>`,
+        metricas: [],
+        diagramas: []
+      },
+      {
+        short: "Listas de CRM e vendedores", title: "Listas para CRM e vendedores", viz: "carts",
+        skills: ["CRM", "PySpark", "Databricks"],
+        cap: "carrinhos → vendedores com capacidade livre",
+        problema: "Oportunidades de venda, como carrinhos abandonados, serviços não oferecidos e clientes no momento de recompra, ficavam sem ação ativa. Ao mesmo tempo, havia lojas e horários com vendedores ociosos.",
+        solucao: `<p>Listas geradas no Databricks que alimentam dois canais:</p><ul><li><b>Vendedores (venda ativa):</b> recuperação de carrinho abandonado e venda de serviço.</li><li><b>CRM:</b> venda de serviço e tempo de recompra, para chamar o cliente na hora certa.</li></ul><p>A venda de serviço usa os dois canais, cada um com uma parte, porque o volume de carrinho abandonado já ocupa boa parte dos vendedores. O tempo de recompra é só por CRM.</p>
+          <h4>Como o carrinho chega ao vendedor certo</h4>
+          <ul><li><b>Prioridade do carrinho:</b> uma matriz de 1 a 5 cruza a competitividade do preço da Fast Shop contra o mercado com a etapa em que o cliente abandonou (carrinho, dados pessoais, endereço ou pagamento).</li>
+          <li><b>Vendedor certo:</b> uma nota de afinidade combina o quanto o vendedor vende daquela subcategoria (70%) com o relacionamento que ele já tem com o cliente (30%).</li>
+          <li><b>Capacidade:</b> a distribuição prioriza lojas com déficit de vendas e vendedores com capacidade ociosa, identificada pelo cruzamento de vendas por hora com a escala de trabalho, com limite diário de contatos por vendedor.</li>
+          <li><b>Cliente protegido:</b> quem já foi contatado não recebe outra abordagem por algumas semanas, a não ser que compre antes.</li></ul>`,
+        metricas: [],
+        diagramas: ["reco_lst"]
+      }
+    ]
+  },
+  {
+    name: "Automação de processos", pos: [-40, 300],
+    projects: [
+      {
+        short: "Pagamento de comissão", title: "Campanhas de incentivo: proposta e pagamento de comissão", viz: "pipeline",
+        skills: ["Logic Apps", "python-pptx", "Genie", "Databricks"],
+        cap: "briefing → proposta → comissão",
+        problema: "O Trade Marketing montava à mão a proposta de cada campanha de incentivo com os fornecedores e, depois, apurava a comissão de vendedores, supervisores e gerentes cruzando planilhas. O processo tinha erros no pagamento da premiação e um SLA longo.",
+        solucao: `
+          <h4>1. Proposta automática</h4>
+          <p>O briefing preenchido no SharePoint é copiado pelo Azure Logic Apps para o Blob e dispara um job no Databricks. O job lê o briefing, calcula o prêmio de cada SKU, divide entre vendedor, supervisor e gerente pela regra do próprio briefing e gera a proposta em PowerPoint/PDF já com o logo do fornecedor. Uma segunda versão, para o fornecedor, sai em pontos e sem o slide de investimento. Tudo volta para a pasta do time no SharePoint.</p>
+          <h4>2. Apuração da comissão</h4>
+          <p>Os briefings de todas as campanhas ficam tabelados no Databricks. O pipeline cruza os SKUs de cada campanha com as vendas, separa vendas válidas e devoluções e calcula a comissão de cada vendedor, supervisor e gerente, respeitando a mecânica da campanha (Vendeu/Ganhou ou Grupo).</p>
+          <h4>3. Acompanhamento</h4>
+          <p>Uma Genie com os dados das campanhas responde como está o andamento de cada uma, e alertas no Databricks avisam o gestor da área.</p>`,
+        metricas: [["70h", "por semana economizadas"], ["−2 meses", "no SLA de pagamento"]],
+        nota: "Também reduziu os erros no pagamento da premiação.",
+        diagramas: ["camp"]
+      },
+      {
+        short: "Abertura e fechamento de mix", title: "Abertura e fechamento de mix: o que cada loja e CD pode vender", viz: "pipeline",
+        skills: ["PySpark", "Regras de negócio", "Databricks"],
+        cap: "regras → abrir / fechar mix",
+        problema: "Decidir quais produtos passam a ser vendidos ou deixam de ser vendidos em cada loja e CD (abrir e fechar o mix) era um processo manual, com cruzamentos de base no Excel. Isso abria espaço para falhas: produto ativo onde não devia estar, ou loja sem reposição.",
+        solucao: `
+          <p>Pipeline em PySpark que aplica as regras do time de supply sobre o mix aberto do dia e gera duas listas para aprovação:</p>
+          <ul><li><b>Abrir:</b> no CD que abastece uma loja com o produto em mix ou em mostruário.</li>
+          <li><b>Fechar:</b> produto sem venda há mais de 60 dias (exceto lançamentos), item fora de linha sem estoque nem pedido em aberto, lojas encerradas e produtos 110V em lojas 220V.</li></ul>
+          <p>Uma trava de segurança impede fechar o mix de um CD que ainda abastece uma loja ativa. O resultado vai para uma tabela no Databricks e para um Excel entregue ao time no Teams.</p>`,
+        metricas: [["2h", "por dia economizadas"], ["7", "regras de negócio automatizadas"]],
+        diagramas: ["mix"]
+      },
+      {
+        short: "Conciliação de pagamento", title: "Conciliação de pagamento dos marketplaces", viz: "pipeline",
+        skills: ["PySpark", "SQL", "Databricks"],
+        cap: "bases separadas → pagamento conciliado",
+        problema: "A Fast Shop vende em vários marketplaces, como Casas Bahia, Mercado Livre e Amazon. Para saber o que cada um realmente devia pagar, era preciso cruzar os pagamentos dos marketplaces com as vendas, devoluções e refaturamentos da Fast Shop, mas as bases não conversavam entre si. Era tudo manual: cerca de 400 compras por dia conferidas uma a uma no sistema interno, com cruzamentos em Excel sujeitos a erro.",
+        solucao: `<p>Pipeline no Databricks que integra as bases dos marketplaces com as da Fast Shop e concilia cada compra automaticamente: o que foi devolvido, o que foi refaturado e quanto cada marketplace deve pagar, mostrando para o time só as diferenças que precisam de atenção.</p>`,
+        metricas: [["~400", "compras por dia conciliadas sem conferência manual"]],
+        diagramas: ["conc"]
+      }
+    ]
+  }
+];
+/* =====================================================================
+   VERSÃO EM INGLÊS — mesma estrutura, só os textos traduzidos
+   ===================================================================== */
+const UI = {
+  pt: {
+    bio: "Cientista de dados. Construo modelos que saem do notebook e entram em produção.",
+    cv: "currículo", center: "centralizar", back: "← voltar ao mapa", all: "todas as categorias",
+    hintHome: "clique num tema para ver os projetos", hintHomeM: "toque num tema",
+    hintCat: "clique num projeto para ver os detalhes", hintCatM: "toque num projeto",
+    close: "fechar ✕", prev: "← anterior", next: "próximo →",
+    problem: "Problema", solution: "Solução", result: "Resultado", pub: "Publicação", cost: "Custo", arch: "Arquitetura", screens: "FastAI em telas",
+    read: "ler o artigo ↗", code: "Código e modelo treinado no GitHub", zoom: "ampliar ⤢",
+    excel: "Excel manual", valid: "validado", org: "Fast Shop"
+  },
+  en: {
+    bio: "Data scientist. I build models that leave the notebook and go into production.",
+    cv: "résumé", center: "center", back: "← back to map", all: "all categories",
+    hintHome: "click a theme to see the projects", hintHomeM: "tap a theme",
+    hintCat: "click a project to see the details", hintCatM: "tap a project",
+    close: "close ✕", prev: "← previous", next: "next →",
+    problem: "Problem", solution: "Solution", result: "Result", pub: "Publication", cost: "Cost", arch: "Architecture", screens: "FastAI screens",
+    read: "read the paper ↗", code: "Code and trained model on GitHub", zoom: "enlarge ⤢",
+    excel: "manual Excel", valid: "validated", org: "Fast Shop"
+  }
+};
+
+const SKILLS_EN = {
+  "Séries temporais": "Time series", "Clusterização": "Clustering", "Física computacional": "Computational physics",
+  "Regras de afinidade": "Affinity rules", "Regras de negócio": "Business rules", "Gamificação": "Gamification",
+  "Teste A/B": "A/B testing", "API VTEX": "VTEX API"
+};
+
+/* Diagramas: título, legenda, faixas e textos dos nós [título, subtítulo] */
+const DIAGRAMS_EN = {
+  reco_fix: { title: "A/B test of the showcases on Insider",
+    nodes: { pdp: ["Product page", "below the photo"], ab: ["A/B test · Insider", "13+ strategies|engines and variations"], vit: ["3 winning showcases", "recently viewed · similar|biggest discounts"], ads: ["VTEX Ads", "3 of 15 items|sponsored"] },
+    cap: "More than 13 strategies competed for the space; the 3 with the highest direct revenue stayed and then received VTEX Ads." },
+  reco_sim: { title: "Deploy of the available-similar showcase",
+    nodes: { ind: ["Product|unavailable", "at the customer's ZIP code"], fn: ["Azure Function", "~R$ 440/month"], dbx: ["Databricks", "Live Tables · similar items"], vtx: ["VTEX API", "delivery to the ZIP code"], json: ["JSON → showcase", "only deliverable|similar items"] },
+    cap: "Its own deploy: the function crosses the Databricks similar items with VTEX delivery and returns a JSON ready for the showcase." },
+  reco_lst: { title: "Lists for CRM and salespeople",
+    nodes: { src: ["Databricks", "sales · carts|customers"], lst: ["Lists", "generated by rule|and priority"], ven: ["Salespeople · active selling", "abandoned cart · service sales"], crm: ["CRM", "service sales · repurchase timing"] },
+    cap: "Service sales are split between the two channels; repurchase timing stays only in CRM." },
+  camp: { title: "Commission proposal and payment", lanes: ["PROPOSAL", "COMMISSION AND MONITORING"],
+    nodes: { sp: ["Briefing", "SharePoint"], la: ["Logic Apps", "copies to Blob|and triggers the job"], jb: ["Databricks job", "prize per SKU|split by role"], pp: ["Proposal", "PPT/PDF with logo|points version"], out: ["SharePoint", "team folder"], bt: ["Tabulated|briefings", "+ sales"], ap: ["Calculation", "valid sales|returns"], cm: ["Commission", "salesperson · supervisor|manager"], gn: ["Genie", "progress of|each campaign"], al: ["Alerts", "for the manager"] },
+    cap: "The proposal comes out on its own from the briefing; then the same base calculates the commission and feeds the monitoring." },
+  mix: { title: "Opening and closing the mix",
+    nodes: { s: ["Daily data", "open mix · sales|stock · orders"], r: ["7 rules", "from the supply team"], g: ["DC lock", "never closes a DC that|supplies an active store"], l: ["Lists", "open · close"], o: ["Approval", "Delta + Excel|on Teams"] },
+    cap: "The rules leave the spreadsheets and become code; the lock makes sure no store is left without replenishment." },
+  conc: { title: "Marketplace payment reconciliation",
+    nodes: { mk: ["Marketplaces", "Casas Bahia · Mercado Livre|Amazon"], fs: ["Fast Shop", "sales · returns|re-invoicing"], c: ["Reconciliation", "Databricks · ~400 purchases/day"], o: ["Amount owed", "and only the differences|to check"] },
+    cap: "The databases start talking to each other: what used to be checked purchase by purchase comes out reconciled." },
+  prev: { title: "Demand forecasting architecture", labels: { 3: "temporal validation" },
+    nodes: { f: ["Sources", "sales · stock|campaign · media"], m: ["Databricks", "Bronze → Silver → Gold"], p: ["Feature panel", "PySpark · lags|calendar · stock|relative price"], g: ["Model grid", "CatBoost · LightGBM|XGBoost · GBR|2,500+ combinations"], t: ["Forecast by|category", "for each store/DC|every fortnight"], r: ["Split by|product", "category → SKU|global model"], o: ["Purchasing and|replenishment", "SKU × store/DC × fortnight"], res: ["MAPE ~70% → <50%", "area target"] },
+    cap: "Validation with 3 temporal folds and the last 2 fortnights untouched. Best model chosen by category, with early stopping in every combination." },
+  genie: { title: "Flow of the Genies by subject",
+    nodes: { a: ["Sources", "ERP · VTEX|surveys"], b: ["Ingestion|and ETL", "Databricks"], c: ["200+ skills", "measures · filters|examples · rules"], d: ["Genies|by subject", "customer · satisfaction|pricing · supply · sales"], e: ["Operations", "questions in|natural|language"] },
+    cap: "The data arrives clean and the business rule becomes a skill: operations asks and gets the metric already calculated the right way." },
+  train: { title: "Customer simulator",
+    nodes: { v: ["Salesperson", "speaks into the microphone"], c: ["Virtual customer", "Azure OpenAI Realtime|AI-generated avatar"], t: ["Transcript", "recorded for analysis"], a: ["Evaluation", "5 criteria|score and feedback"], g: ["Progress", "points and history"] },
+    cap: "The voice conversation becomes text, and the text becomes the salesperson's score, feedback and progress history." },
+  abast: { title: "Genie for replenishment",
+    nodes: { p: ["Planning", "asks in|natural language"], g: ["Genie", "Find similar|SKU"], e: ["Similarity ranking", "embeddings (ML & DL)"], f: ["UC Function", "→ Azure Function"], r: ["Similar items|in stock", "sorted by|similarity"] },
+    cap: "Reuses two pieces of the portfolio: the Classification embeddings and the Azure Function of the similar-item showcase." },
+  fastai: { title: "FastAI as a layer above the platform",
+    nodes: { u: ["User", "text · audio · files|answer · slides · spreadsheet"], fa: ["FastAI", "assistant on Databricks"], gw: ["AI Gateway", "choice of LLM|GLM · DeepSeek · Gemini · GPT"], t1: ["Genie One", "+ Genie rooms"], t2: ["UC Functions", "e.g.: available|similar items"], t3: ["Vector Search", "vector indexes"], t4: ["MCPs", "web · Slack · Gmail"], t5: ["Python|and image", "calculation · generation"], dt: ["Databricks · Unity Catalog", "Gold tables · models published as functions · governance and access"] },
+    cap: "FastAI orchestrates what already exists on the platform: the Genies, the models published as functions and the vector indexes, all under Unity Catalog." },
+  tbg: { title: "Divide and conquer: MiniSom + GBR", lanes: ["TRAINING", "PREDICTION"],
+    nodes: { g: ["Green's functions", "289K samples|18 angles"], n: ["Normalization", "StandardScaler|MinMaxScaler"], m: ["MiniSom", "9 clusters|chosen by AIC/BIC"], b: ["9 GBR submodels", "one per cluster"], i: ["Input", "contacts · energy|twist angle"], c: ["MiniSom", "identifies the cluster"], p: ["Cluster GBR", "predicts the conductance"], r: ["Resistance", "four-terminal|no supercomputer"] },
+    cap: "MiniSom splits the problem into 9 simpler parts, and each part gets its own Gradient Boosting." },
+  clas: { title: "Product classification architecture", lanes: ["1 · REFERENCE BASE", "2 · NEW PRODUCT"], labels: { 6: "yes", 7: "no" },
+    nodes: { c: ["Catalog", "~80K products"], a: ["AI Classify + LLM", "right · wrong · doubtful|suggests subcategory"], r: ["Manual review", "2% flagged|1.1% confirmed"], b: ["Model base", "guaranteed classification"], n: ["New product", "Fast Shop or|Marketplace"], e: ["Embedding", "gte-large|normalized"], k: ["Top 3 similar", "dot product|against the base"], d: ["All 3 in the same|subcategory?", ""], y: ["Inherits the hierarchy", ""], no: ["Manual review", ""] },
+    cap: "AI flags the errors, the review confirms, and the clean base becomes the reference to classify every new product, without depending on the seller's registration." }
+};
+
+/* Categorias e projetos: mesma ordem do CATS */
+const CATS_EN = [
+  { name: "AI", projects: [
+    { short: "FastAI", title: "FastAI",
+      lines: ["> build a presentation of yesterday's sales", "→ Genie One · querying Sales", "→ 5 slides in the Fast Shop standard", "→ export to PPTX?"],
+      cap: "request → tools → delivery",
+      problema: "The teams needed to query data, generate files and action plans, call external endpoints, speak by audio and choose the LLM, and for each of these there was a different tool, or none.",
+      solucao: `<p>An assistant built on Databricks that brings everything into one place: it talks to the Genies (including Genie One), uses Unity Catalog functions, such as the available-similar one, queries external endpoints, accepts audio, generates presentations, spreadsheets and images in the Fast Shop standard and lets the user choose the LLM through the AI Gateway.</p>`,
+      metricas: [["5+", "LLMs available via AI Gateway"], ["1", "assistant for data, files, audio and images"]],
+      nota: "Result: productivity gain. The teams started querying data and generating materials without depending on the data team.",
+      galeria: ["Home screen of the Fast Shop AI assistant.", "Choice of LLM via Databricks AI Gateway: GLM, DeepSeek, Gemini and GPT.", "Tools: Python, Genie One, image generation and, to add, Genie Agents, Unity Catalog Functions, Vector Search and MCPs.", "Genie rooms available as a tool: the user chooses which data the conversation works with.", "Unity Catalog functions, including the available-similar recommendation.", "The assistant asks what is missing and generates the presentation in the Fast Shop standard.", "Slide studio with PPTX export and session cost per model.", "Skills: presentations, spreadsheets, charts, presentation adjustment and images. Users can create their own.", "Fast Shop design system applied to everything the AI generates.", "Workspace MCP connections: web search, Slack and Gmail.", "Personas and system prompt per conversation.", "Preferences: theme, language and image generation model."] },
+    { short: "Genies by subject", title: "Genies by subject for operations",
+      lines: ["> what is the TV line margin in the South region?", "→ Pricing, Supply and Sales Genie", "→ measure: gross margin · filter: 1P", "→ answer with the period and the line target"],
+      cap: "question → data → answer",
+      problema: "There were many Power BI dashboards with few views, and simple data questions depended on the data team to become a query.",
+      solucao: `
+        <p>I built Databricks Genies separated by subject, each with its own tables and business rules, so operations can ask in natural language and get the answer already with the right metric:</p>
+        <ul><li><b>Customer:</b> consolidated view of the customer.</li>
+        <li><b>Satisfaction surveys:</b> Fast Shop's performance from the customer's point of view.</li>
+        <li><b>Pricing, supply and sales:</b> revenue, margin, targets and product portfolio.</li></ul>
+        <h4>How each Genie learns the business</h4>
+        <p>Instead of relying on free-text instructions, the business logic became structure: SQL measures, filters and calculated fields, example queries and short instructions. In total, <b>more than 200 skills</b> were created, such as:</p>
+        <ul><li>revenue, gross margin, returns, average ticket and unique customers;</li>
+        <li>the Fast Shop portfolio matrix, which classifies each SKU by margin and revenue;</li>
+        <li>daily targets by line and SKU targets prorated to the queried period;</li>
+        <li>separation between own sales (1P) and marketplace (3P), and standardized region and channel names.</li></ul>`,
+      metricas: [["200+", "skills created: measures, filters, example queries and instructions"]],
+      nota: "Result: productivity gain, with less dependence on the data team and fewer dashboards to maintain." },
+    { short: "Salesperson training", title: "Customer simulator to train salespeople",
+      lines: ["Customer: I'm looking for a TV for the living room…", "Salesperson: how big is the room?", "→ transcript recorded", "→ score on 5 criteria + feedback"],
+      cap: "voice conversation → transcript → evaluation",
+      problema: "The training of new salespeople needed to be redesigned: there was no way to practice service before facing a real customer, nor to measure where each salesperson needs to improve.",
+      solucao: `
+        <h4>Voice customer simulator</h4>
+        <p>The salesperson talks by voice, in Portuguese, with a virtual customer that has a face and a personality. The conversation happens in real time with Azure OpenAI Realtime, speech to speech, and the customer's avatar is generated by AI. The scenario simulates a real sale, such as buying a TV, following the Fast Shop service philosophy.</p>
+        <h4>Evaluation from the written transcript</h4>
+        <p>The whole conversation is transcribed and recorded for later analysis. At the end, a model reads the transcript, scores it on 5 service criteria and returns feedback to the salesperson, who earns points and tracks their progress, with gamification.</p>
+        <h4>From prototype to product</h4>
+        <p>The prototype ran as a local deploy, on the computer itself, and I solved typical real-time voice problems, such as the echo where the AI heard its own speech. Then I built the backend in FastAPI and designed the production architecture on Azure to bring the simulator to every salesperson, including inside the app they already use.</p>
+        <h4>Sales assistant</h4>
+        <p>Besides the simulator, an assistant supports salespeople day to day.</p>` },
+    { short: "LLM for replenishment", title: "LLM for replenishment: similar item in stock",
+      lines: ["> SKU 123 out of stock. Which similar one is?", "→ similar items from the product embedding", "→ checking availability at the ZIP code", "→ 3 options in stock, by similarity"],
+      cap: "shortage → available similar item",
+      problema: "When a product runs out, planning needs to quickly find a similar substitute that is in stock, and doing it by hand, SKU by SKU, was slow.",
+      solucao: `
+        <p>A dedicated Genie, “Find similar SKU”, where planning asks in natural language. It combines two pieces that already existed:</p>
+        <ul><li><b>Similarity:</b> the ranking of similar products comes from the same embedding model used in Product classification (ML & DL tab), sorted by cosine similarity.</li>
+        <li><b>Availability:</b> a Unity Catalog function calls the same Azure Function as the available-similar showcase (Recommendation tab) and returns only what is in stock for delivery.</li></ul>
+        <p>So a question like “which similar item to SKU X is in stock?” becomes a ready answer, with the substitutes sorted by similarity.</p>
+        <a class="xlink" href="#" data-go="1,0">see Product classification (ML & DL) →</a> <a class="xlink" href="#" data-go="2,1">see Available similar (Recommendation) →</a>` }
+  ] },
+  { name: "ML & DL", projects: [
+    { short: "Product classification", title: "Product classification with Deep Learning",
+      cap: "embedding space → categories",
+      problema: "Fast Shop has about 80 thousand products, and 80% of them have a life cycle of only 1 year: models are discontinued and replaced all the time. With so many new products to register, the classification piled up errors.",
+      solucao: `
+        <h4>1. Reliable reference base</h4>
+        <p>AI Classify and Databricks generative AI evaluated the classification of each product (right, wrong or doubtful) and suggested the correct subcategory. The flagged cases were reviewed by hand, and the result became the model base: every product classified, with the guarantee that they are right.</p>
+        <h4>2. Classifying new products by similarity</h4>
+        <p>Each product becomes a vector (embedding with the gte-large model). With normalized vectors, the dot product is equivalent to cosine similarity and is faster to compute. The new product is compared against the whole base and I take the 3 most similar: if all 3 are in the same subcategory, it inherits the category, the subcategory and the entire catalog hierarchy; if not, it goes to manual review.</p>
+        <p>The same logic classifies the products sold on the Fast Shop Marketplace, without depending on the registration made by the seller.</p>`,
+      metricas: [["2% → 1.1%", "flagged by AI as wrong, and confirmed in the review"], ["80K", "products with a clean reference base"], ["R$ 800", "total cost, including the AI Classify tokens"]] },
+    { short: "Demand forecasting", title: "Fast Shop demand forecasting",
+      cap: "history · forecast · interval",
+      problema: "Fast Shop needed to better distribute purchase batches across stores and DCs. The forecast was made only in aggregate (SKU × Fast Shop), with a MAPE of ~70%, and required a daily meeting with 3 managers and their analysts.",
+      solucao: `
+        <h4>Forecast in two steps, from the general to the detail</h4>
+        <ol><li><b>By category:</b> first, the model forecasts how much each product category (TVs, refrigerators, notebooks…) will sell in each store and DC, every fortnight.</li>
+        <li><b>By product:</b> then, this total is split among the products in the category, according to each one's forecast share. This share comes from a single model for all products, so that a launch does not start with a zero forecast.</li></ol>
+        <h4>Data and features</h4>
+        <p>The starting point was only the historical sales series. I ingested campaign and media data to bring in external signals. About 15 candidate features: lags (1, 2, 3 and 24 fortnights), moving averages and maximums, calendar and holidays, stock availability and, in the split, relative price, the feature that most reduced the share error. They were combined into 6 sets, from minimal to complete, plus one chosen by ablation.</p>
+        <h4>Models and validation</h4>
+        <p>CatBoost, LightGBM, XGBoost and Gradient Boosting, compared subcategory by subcategory, in global and local versions. Temporal validation with 3 folds and the last 2 fortnights held out, outside the whole selection. Reproducible tuning: first the number of trees, then the depth, with early stopping when the improvement stays below 1% for 3 points in a row.</p>`,
+      metricas: [["70% → <50%", "average forecast error (MAPE) by product, store/DC and fortnight, reaching the area target"], ["9 of 11", "product categories with error below 17% in the category forecast, versus 30% to 36% from the previous model"], ["2,500+", "combinations of features, models and parameters tested"]],
+      nota: "The target applies to the catalog excluding speakers and antennas, push-demand categories: everything that arrived sold within hours, so forecasting added no value.",
+      custo: "R$ 1,200 in processing, from creation to tuning. The cost was high because no GPU was available and everything ran on CPU; on a GPU 4 times cheaper, the same work would cost about R$ 300." },
+    { short: "Resistance prediction in a quantum nanodevice", title: "Resistance prediction in a quantum nanodevice", org: "Master's · Mackenzie",
+      cap: "two twisted layers → moiré pattern",
+      problema: "In my master's, I studied quantum transport in twisted bilayer graphene (TBG) devices. Calculating the resistance of these devices requires the conductance matrix, obtained with Green's functions: the most expensive step, with about 3 hours of supercomputer simulation for each case.",
+      solucao: `
+        <p>I treated the conductance calculation as a prediction problem: each conductance is a function of the input and output contacts, the Fermi energy and the twist angle. A single model could not handle the relationship between these variables, so I built a <b>divide and conquer</b> strategy:</p>
+        <ol><li><b>Data:</b> more than 289 thousand samples generated with Green's functions, at 18 twist angles (1.17° to 4°) and energies from −40 to 40 meV, normalized with StandardScaler and MinMaxScaler.</li>
+        <li><b>Clustering:</b> a MiniSom neural network (self-organizing map) splits the data into 9 clusters, a number chosen by the AIC and BIC criteria.</li>
+        <li><b>Submodels:</b> one Gradient Boosting Regressor per cluster, with learning rate, number of trees and depth tuned by the validation error curve.</li>
+        <li><b>Prediction:</b> MiniSom identifies the cluster of each input and that cluster's submodel predicts the conductance, which goes into the four-terminal resistance calculation.</li></ol>
+        <p>I also tested MLP and SVR on the 9 clusters; GBR had the best performance. The model was validated on twist angles that were not in training.</p>
+        <p>Throughout my master's I also developed Machine Learning and Deep Learning models for optimization, classification, forecasting and clustering.</p>`,
+      metricas: [["3h → 0", "of waiting per prediction, on a regular computer instead of a supercomputer"], ["289K", "training samples, at 18 twist angles"], ["A1", "published in Physical Review B (2025)"]],
+      publicacao: "M. H. Gobbo Kuhn, L. A. Silva and D. A. Bahamon · Physical Review B 111, 235425 (2025)" }
+  ] },
+  { name: "Recommendation", projects: [
+    { short: "Showcase A/B testing", title: "A/B testing on the Fast Shop product page showcases",
+      cap: "product → related products",
+      problema: "When I took over the product page showcases, there was a single showcase, with no ads at all.",
+      solucao: `<p>I set up an A/B test on the product page showcases, inside Insider, the site's CRM platform. <b>More than 13 strategies were tested</b>, combining different recommendation engines and variations of each, measuring direct revenue and CTR.</p><p>The 3 with the highest direct revenue stayed, right below the product photo: <b>Recently viewed</b>, <b>Similar in the category</b> and <b>Biggest discounts in the category</b>. In them I integrated VTEX Ads, with 3 of every 15 items sponsored.</p>`,
+      metricas: [["R$ 20M+", "per month in direct sales from the 3 winning showcases"], ["10x", "Ads revenue in the showcases"], ["13+", "recommendation strategies tested"]],
+      custo: "No extra cost: Insider was already contracted." },
+    { short: "Available similar", title: "Showcase of similar items available in the region",
+      cap: "unavailable → similar item that arrives",
+      problema: "If the product was unavailable in the customer's region, the page showed only a notice: the customer arrived and had nowhere to go.",
+      solucao: `<p>When the product cannot be delivered to the customer's ZIP code, the showcase replaces the dead end with similar items that can reach them.</p>
+        <h4>Where the similar items come from</h4>
+        <p>The similar items come from the product embeddings of the <b>Product classification</b> project, in the ML & DL tab: for each product, a table stores the 100 most similar by cosine similarity, within the same classification.</p>
+        <a class="xlink" href="#" data-go="1,0">see Product classification (ML & DL) →</a>
+        <h4>Its own deploy, outside the CRM</h4>
+        <p>The showcase runs on an <b>Azure Function</b>. On each call, it fetches the similar items from a Databricks endpoint and queries the VTEX purchase simulation for each one, with the customer's ZIP code, to know whether it delivers and at what price. Then it returns a JSON with only what can be delivered, in order of similarity.</p>
+        <p>The test ran injected into the site and today the native version is being built by the site team. The same Function is also used by the replenishment Genie, in the AI tab.</p>`,
+      metricas: [["R$ 4M+", "in 30 days of testing, in only 5 categories"]],
+      custo: "About R$ 440 per month to keep the Azure Function running." },
+    { short: "Cross-sell", title: "Cross-sell logic",
+      cap: "product → complements",
+      problema: "The cross-sell showcase that exists today on the product page is maintained by hand and covers only about 190 products.",
+      solucao: `<p>I designed the logic to extend cross-sell to the entire catalog, with three types of recommendation:</p><ul><li><b>Affinity:</b> products that complement each other, such as a TV and a soundbar. Affinity comes from co-purchase measured by <i>lift</i>, which shows how much a product appears together with another beyond chance, so as not to always recommend the store's best seller.</li><li><b>Accessory:</b> what the product needs to work, such as a dishwasher and the machine's capsule detergent. Accessories are linked to the device by the model in the name, which works even for launches, when there is no purchase history yet.</li><li><b>Service:</b> the service that goes with the product, such as installing the TV or the refrigerator.</li></ul><p>In the end, the candidates go through stock, diversity (so the showcase does not fill up with a single type of accessory) and price range filters.</p><p>This logic is the basis for improving the cross-sell showcase that already exists today on the Fast Shop product page.</p>` },
+    { short: "CRM and salesperson lists", title: "Lists for CRM and salespeople",
+      cap: "carts → salespeople with free capacity",
+      problema: "Sales opportunities, such as abandoned carts, services not offered and customers at the moment of repurchase, were left without active action. At the same time, there were stores and hours with idle salespeople.",
+      solucao: `<p>Lists generated in Databricks that feed two channels:</p><ul><li><b>Salespeople (active selling):</b> abandoned cart recovery and service sales.</li><li><b>CRM:</b> service sales and repurchase timing, to reach the customer at the right time.</li></ul><p>Service sales use both channels, each with a part, because the volume of abandoned carts already takes up a good part of the salespeople. Repurchase timing is CRM only.</p>
+        <h4>How the cart reaches the right salesperson</h4>
+        <ul><li><b>Cart priority:</b> a 1 to 5 matrix crosses the competitiveness of the Fast Shop price against the market with the step at which the customer abandoned (cart, personal data, address or payment).</li>
+        <li><b>Right salesperson:</b> an affinity score combines how much the salesperson sells of that subcategory (70%) with the relationship they already have with the customer (30%).</li>
+        <li><b>Capacity:</b> the distribution prioritizes stores with a sales deficit and salespeople with idle capacity, identified by crossing sales per hour with the work schedule, with a daily contact limit per salesperson.</li>
+        <li><b>Protected customer:</b> whoever has already been contacted is not approached again for a few weeks, unless they buy first.</li></ul>` }
+  ] },
+  { name: "Process automation", projects: [
+    { short: "Commission payment", title: "Incentive campaigns: commission proposal and payment",
+      cap: "briefing → proposal → commission",
+      problema: "Trade Marketing built by hand the proposal for each incentive campaign with suppliers and then calculated the commission of salespeople, supervisors and managers by crossing spreadsheets. The process had errors in prize payments and a long SLA.",
+      solucao: `
+        <h4>1. Automatic proposal</h4>
+        <p>The briefing filled in on SharePoint is copied by Azure Logic Apps to Blob and triggers a job on Databricks. The job reads the briefing, calculates the prize for each SKU, splits it among salesperson, supervisor and manager according to the briefing's own rule and generates the proposal in PowerPoint/PDF already with the supplier's logo. A second version, for the supplier, comes out in points and without the investment slide. Everything goes back to the team folder on SharePoint.</p>
+        <h4>2. Commission calculation</h4>
+        <p>The briefings of all campaigns are tabulated in Databricks. The pipeline crosses each campaign's SKUs with sales, separates valid sales and returns and calculates the commission of each salesperson, supervisor and manager, following the campaign mechanics (Sold/Earned or Group).</p>
+        <h4>3. Monitoring</h4>
+        <p>A Genie with the campaign data answers how each one is progressing, and alerts on Databricks notify the area manager.</p>`,
+      metricas: [["70h", "saved per week"], ["−2 months", "in the payment SLA"]],
+      nota: "It also reduced errors in prize payments." },
+    { short: "Opening and closing the mix", title: "Opening and closing the mix: what each store and DC can sell",
+      cap: "rules → open / close mix",
+      problema: "Deciding which products start or stop being sold in each store and DC (opening and closing the mix) was a manual process, with database crossings in Excel. This left room for failures: a product active where it shouldn't be, or a store without replenishment.",
+      solucao: `
+        <p>A PySpark pipeline that applies the supply team's rules to the day's open mix and generates two lists for approval:</p>
+        <ul><li><b>Open:</b> at the DC that supplies a store with the product in its mix or on display.</li>
+        <li><b>Close:</b> product with no sales for more than 60 days (except launches), discontinued item with no stock or open order, closed stores and 110V products in 220V stores.</li></ul>
+        <p>A safety lock prevents closing the mix of a DC that still supplies an active store. The result goes to a table in Databricks and to an Excel file delivered to the team on Teams.</p>`,
+      metricas: [["2h", "saved per day"], ["7", "business rules automated"]] },
+    { short: "Payment reconciliation", title: "Marketplace payment reconciliation",
+      cap: "separate databases → reconciled payment",
+      problema: "Fast Shop sells on several marketplaces, such as Casas Bahia, Mercado Livre and Amazon. To know what each one really owed, the marketplace payments had to be crossed with Fast Shop's sales, returns and re-invoicing, but the databases did not talk to each other. It was all manual: about 400 purchases a day checked one by one in the internal system, with Excel crossings prone to error.",
+      solucao: `<p>A Databricks pipeline that integrates the marketplace databases with Fast Shop's and reconciles each purchase automatically: what was returned, what was re-invoiced and how much each marketplace owes, showing the team only the differences that need attention.</p>`,
+      metricas: [["~400", "purchases per day reconciled without manual checking"]] }
+  ] }
+];
+
+let LANG = "pt"; try { if (localStorage.getItem("lang") === "en") LANG = "en"; } catch (e) {}
+const T = k => UI[LANG][k];
+const skT = s => LANG === "en" ? (SKILLS_EN[s] || s) : s;
+const dcap = k => LANG === "en" ? DIAGRAMS_EN[k].cap : DIAGRAMS[k].cap;
+function dataOf(p) {
+  if (LANG !== "en") return p.data;
+  const e = CATS_EN[p.cat.ci].projects[p.pi], d = { ...p.data, ...e };
+  if (e.galeria) d.galeria = p.data.galeria.map(([f], i) => [f, e.galeria[i]]);
+  if (e.publicacao) d.publicacao = [p.data.publicacao[0], e.publicacao, p.data.publicacao[2]];
+  return d;
+}
+/* ===================================================================== */
+
+const C = { ink: "#111110", paper: "#ece8e1", muted: "#5e5a53", line: "#2c2b28", accent: "#ff4f1f", blue: "#5b6cff", yellow: "#f2c94c" };
+const rng = s => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+/* ---------- Desenha um diagrama em SVG ---------- */
+function diagram(key) {
+  const base = DIAGRAMS[key], E = LANG === "en" ? DIAGRAMS_EN[key] : null, N = {};
+  const d = !E ? base : { ...base, title: E.title,
+    lanes: (base.lanes || []).map(([y, l], i) => [y, E.lanes ? E.lanes[i] : l]),
+    nodes: base.nodes.map(n => E.nodes[n.id] ? { ...n, t: E.nodes[n.id][0], s: E.nodes[n.id][1] || undefined } : n),
+    edges: base.edges.map(([a, b, o], i) => E.labels && E.labels[i] ? [a, b, { ...(o || {}), label: E.labels[i] }] : [a, b, o]) };
+  d.nodes.forEach(n => N[n.id] = { ...n, cx: n.x + n.w / 2, cy: n.y + n.h / 2 });
+  let s = `<svg viewBox="-2 -2 ${d.w + 4} ${d.h + 4}" role="img" aria-label="${d.title}"><defs>
+    <marker id="a-${key}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8b867d"/></marker></defs>`;
+  (d.lanes || []).forEach(([y, l]) => s += `<text x="0" y="${y}" font-family="Geist Mono, monospace" font-size="9.5" letter-spacing=".08em" fill="#7d786f">${l}</text>`);
+  for (const [a, b, o = {}] of d.edges) {
+    const A = N[a], B = N[b], dx = B.cx - A.cx, dy = B.cy - A.cy;
+    const horiz = !o.v && Math.abs(dx) - (A.w + B.w) / 2 > Math.abs(dy) - (A.h + B.h) / 2;
+    let x1, y1, x2, y2, p;
+    if (horiz) {
+      x1 = dx > 0 ? A.x + A.w : A.x; y1 = A.cy; x2 = dx > 0 ? B.x - 2 : B.x + B.w + 2; y2 = B.cy;
+      const c = (x2 - x1) / 2; p = `M${x1},${y1} C${x1 + c},${y1} ${x2 - c},${y2} ${x2},${y2}`;
+    } else {
+      x1 = A.cx; y1 = dy > 0 ? A.y + A.h : A.y; x2 = B.cx; y2 = dy > 0 ? B.y - 2 : B.y + B.h + 2;
+      const c = (y2 - y1) / 2; p = `M${x1},${y1} C${x1},${y1 + c} ${x2},${y2 - c} ${x2},${y2}`;
+    }
+    s += `<path d="${p}" fill="none" stroke="#8b867d" stroke-width="1.2" ${o.dash ? 'stroke-dasharray="4 4"' : ""} marker-end="url(#a-${key})" ${o.both ? `marker-start="url(#a-${key})"` : ""}/>`;
+    if (o.label) {
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      s += `<text x="${mx + (horiz ? 0 : -8)}" y="${my + (horiz ? -6 : 4)}" text-anchor="${horiz ? "middle" : "end"}" font-family="Geist Mono, monospace" font-size="9.5" fill="#bdb8ae" stroke="#111110" stroke-width="4" paint-order="stroke">${o.label}</text>`;
+    }
+  }
+  for (const n of Object.values(N)) {
+    const hl = n.k === "hl", src = n.k === "src";
+    s += `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="10" fill="${hl ? "rgba(255,79,31,.12)" : src ? "none" : "#1b1b19"}" stroke="${hl ? "#ff4f1f" : src ? "#55534e" : "#3a3935"}" ${src ? 'stroke-dasharray="4 3"' : ""} stroke-width="1.2"/>`;
+    const tl = n.t.split("|"), sl = n.s ? n.s.split("|") : [];
+    const lh = 16, sh = 13, tot = tl.length * lh + (sl.length ? 4 + sl.length * sh : 0);
+    let y = n.cy - tot / 2 + 12;
+    tl.forEach(l => { s += `<text x="${n.cx}" y="${y}" text-anchor="middle" font-family="Inter Tight, sans-serif" font-size="13" font-weight="600" fill="${hl ? "#ff8a66" : "#ece8e1"}">${esc(l)}</text>`; y += lh; });
+    y += 3;
+    sl.forEach(l => { s += `<text x="${n.cx}" y="${y}" text-anchor="middle" font-family="Geist Mono, monospace" font-size="10" fill="#a9a39a">${esc(l)}</text>`; y += sh; });
+  }
+  return s + "</svg>";
+}
+
+/* ---------- Animações de cada projeto ---------- */
+const VIZ = {
+  agent(lines) {
+    const L = lines.map((s, i) => [i === 0 ? C.muted : i === lines.length - 1 ? C.paper : C.accent, s]);
+    const total = L.reduce((a, l) => a + l[1].length, 0);
+    return (x, w, h, t) => {
+      const fs = Math.max(10, Math.min(h / 10, w * .86 / (42 * .62)));
+      x.font = `${fs}px "Geist Mono", monospace`;
+      let left = (t * 26) % (total + 70), y = h * .2;
+      for (const [col, s] of L) {
+        if (left <= 0) break;
+        const shown = s.slice(0, Math.floor(left));
+        x.fillStyle = col; x.fillText(shown, w * .05, y);
+        if (left < s.length && Math.floor(t * 2) % 2) { x.fillStyle = C.paper; x.fillRect(w * .05 + x.measureText(shown).width + 2, y - fs * .8, fs * .5, fs); }
+        left -= s.length; y += fs * 1.6;
+      }
+    };
+  },
+  forecast() {
+    const r = rng(7), N = 70, F = 24, ys = []; let lvl = 0;
+    for (let i = 0; i < N + F; i++) { lvl += (r() - .48) * .06; ys.push(.5 + lvl * .6 + Math.sin(i / 4.2) * .12 + (i < N ? (r() - .5) * .08 : 0)); }
+    return (x, w, h, t) => {
+      const cyc = t % 8, p1 = ease(clamp(cyc / 3)), p2 = ease(clamp((cyc - 3) / 1.6));
+      const X = i => w * .04 + i / (N + F - 1) * w * .92, Y = v => h * .88 - v * h * .66;
+      x.strokeStyle = C.line; x.lineWidth = 1;
+      for (let g = 1; g < 4; g++) { x.beginPath(); x.moveTo(w * .04, h * g / 4); x.lineTo(w * .96, h * g / 4); x.stroke(); }
+      x.setLineDash([3, 4]); x.strokeStyle = C.muted; x.beginPath(); x.moveTo(X(N - 1), h * .06); x.lineTo(X(N - 1), h * .94); x.stroke(); x.setLineDash([]);
+      const nh = Math.floor(p1 * (N - 1));
+      x.strokeStyle = C.paper; x.lineWidth = 1.6; x.beginPath();
+      for (let i = 0; i <= nh; i++) i ? x.lineTo(X(i), Y(ys[i])) : x.moveTo(X(i), Y(ys[i]));
+      x.stroke();
+      if (p2 > 0) {
+        const nf = Math.floor(p2 * F);
+        x.fillStyle = "rgba(255,79,31,.16)"; x.beginPath();
+        for (let i = 0; i <= nf; i++) x.lineTo(X(N - 1 + i), Y(ys[N - 1 + i] + .02 + i * .006));
+        for (let i = nf; i >= 0; i--) x.lineTo(X(N - 1 + i), Y(ys[N - 1 + i] - .02 - i * .006));
+        x.fill();
+        x.strokeStyle = C.accent; x.lineWidth = 2; x.beginPath();
+        for (let i = 0; i <= nf; i++) i ? x.lineTo(X(N - 1 + i), Y(ys[N - 1 + i])) : x.moveTo(X(N - 1), Y(ys[N - 1]));
+        x.stroke();
+      }
+    };
+  },
+  pipeline() {
+    return (x, w, h, t) => {
+      const gx = w * .5;
+      x.fillStyle = C.line; x.fillRect(gx - 2, h * .1, 4, h * .8);
+      x.font = '10px "Geist Mono", monospace'; x.fillStyle = C.muted;
+      x.fillText(T("excel"), w * .05, h * .14); x.fillText(T("valid"), w * .82, h * .14);
+      for (let l = 0; l < 3; l++) {
+        const y = h * (.35 + l * .22);
+        x.strokeStyle = C.line; x.lineWidth = 1; x.beginPath(); x.moveTo(w * .04, y); x.lineTo(w * .96, y); x.stroke();
+        for (let k = 0; k < 7; k++) {
+          const p = (t * .09 + k / 7 + l * .11) % 1, px = w * .04 + p * w * .92, done = px > gx;
+          if (done) { x.fillStyle = C.accent; x.beginPath(); x.arc(px, y, 4.5, 0, 7); x.fill(); }
+          else { x.fillStyle = C.muted; x.fillRect(px - 7, y - 5, 14, 10); }
+        }
+      }
+    };
+  },
+  clusters() {
+    const r = rng(42), cols = [C.accent, C.paper, C.blue, C.yellow], ctr = [[.22, .3], [.75, .28], [.33, .72], [.7, .72]];
+    const pts = Array.from({ length: 160 }, (_, i) => { const k = i % 4, a = r() * 6.28, d = Math.sqrt(r()) * .12; return { k, x0: .04 + r() * .92, y0: .08 + r() * .84, x1: ctr[k][0] + Math.cos(a) * d * 1.3, y1: ctr[k][1] + Math.sin(a) * d }; });
+    return (x, w, h, t) => {
+      const c = t % 9, e = c < 1.5 ? 0 : c < 3.8 ? ease((c - 1.5) / 2.3) : c < 7.2 ? 1 : 1 - ease((c - 7.2) / 1.8);
+      for (const p of pts) { x.globalAlpha = .9; x.fillStyle = e > .5 ? cols[p.k] : C.muted; x.beginPath(); x.arc((p.x0 + (p.x1 - p.x0) * e) * w, (p.y0 + (p.y1 - p.y0) * e) * h, 2.4 + e, 0, 7); x.fill(); }
+      x.globalAlpha = 1;
+    };
+  },
+  carts() {
+    const occ = [.9, .3, .75, .2, .85], idle = [1, 3], Pd = .32, T = 1.7;
+    const r = k => { let s = (k * 2654435761) >>> 0; return ((s ^ (s >>> 15)) % 1000) / 1000; };
+    return (x, w, h, t) => {
+      const sx = w * .8, sy = i => h * (.14 + i * .18);
+      for (let i = 0; i < 5; i++) {
+        const free = idle.includes(i);
+        x.fillStyle = C.line; x.fillRect(sx + 16, sy(i) - 3, w * .1, 6);
+        x.fillStyle = free ? C.accent : C.muted; x.fillRect(sx + 16, sy(i) - 3, w * .1 * occ[i], 6);
+        x.beginPath(); x.arc(sx, sy(i), free ? 6 : 4.5, 0, 7); x.fillStyle = free ? C.accent : C.muted; x.fill();
+      }
+      const k1 = Math.floor(t / Pd);
+      for (let k = k1 - Math.ceil(T / Pd); k <= k1; k++) {
+        const age = t - k * Pd; if (age < 0 || age > T) continue;
+        const e = ease(age / T), y0 = h * (.1 + r(k) * .8), tg = idle[Math.floor(r(k + 99) * idle.length)];
+        const x0 = w * .06, cx = w * .45;
+        const px = (1 - e) ** 2 * x0 + 2 * (1 - e) * e * cx + e * e * sx, py = (1 - e) ** 2 * y0 + 2 * (1 - e) * e * y0 + e * e * sy(tg);
+        x.globalAlpha = 1 - clamp((age - T + .25) / .25); x.fillStyle = C.paper; x.beginPath(); x.arc(px, py, 3, 0, 7); x.fill(); x.globalAlpha = 1;
+      }
+    };
+  },
+  moire() {
+    return (x, w, h, t) => {
+      const a = .06 + Math.sin(t * .35) * .05, sp = 13, cx = w / 2, cy = h / 2, n = Math.ceil(Math.hypot(w, h) / sp / 2) + 1;
+      const lat = (ang, col, rad) => {
+        const c = Math.cos(ang), s = Math.sin(ang); x.fillStyle = col;
+        for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
+          const u = (i + j * .5) * sp, v = j * sp * .866, px = cx + u * c - v * s, py = cy + u * s + v * c;
+          if (px > -2 && px < w + 2 && py > -2 && py < h + 2) { x.beginPath(); x.arc(px, py, rad, 0, 7); x.fill(); }
+        }
+      };
+      x.globalAlpha = .9; lat(0, C.muted, 1.6); lat(a, C.accent, 1.6); x.globalAlpha = 1;
+    };
+  },
+  reco() {
+    const r = rng(11), N = 22, ns = Array.from({ length: N }, () => ({ x: .05 + r() * .9, y: .12 + r() * .76 })), ed = [];
+    ns.forEach((a, i) => ns.map((b, j) => [j, (a.x - b.x) ** 2 + (a.y - b.y) ** 2]).sort((p, q) => p[1] - q[1]).slice(1, 3).forEach(([j]) => ed.push([i, j])));
+    const nb = i => ed.filter(e => e[0] === i || e[1] === i).map(e => e[0] === i ? e[1] : e[0]);
+    return (x, w, h, t) => {
+      const k = Math.floor(t / 3), ph = (t % 3) / 3, src = (k * 7) % N, n1 = nb(src), n2 = [...new Set(n1.flatMap(nb))].filter(j => j !== src && !n1.includes(j));
+      x.lineWidth = 1;
+      for (const [a, b] of ed) { const hot = (a === src && n1.includes(b)) || (b === src && n1.includes(a)); x.strokeStyle = hot && ph > .1 ? C.accent : C.line; x.beginPath(); x.moveTo(ns[a].x * w, ns[a].y * h); x.lineTo(ns[b].x * w, ns[b].y * h); x.stroke(); }
+      ns.forEach((n, i) => { let col = C.muted, rad = 4; if (i === src) { col = C.paper; rad = 7; } else if (n1.includes(i) && ph > .2) { col = C.accent; rad = 6; } else if (n2.includes(i) && ph > .5) { col = C.blue; rad = 5; } x.fillStyle = col; x.beginPath(); x.arc(n.x * w, n.y * h, rad, 0, 7); x.fill(); });
+    };
+  }
+};
+
+/* =====================================================================
+   O MAPA — categorias que se abrem em projetos
+   ===================================================================== */
+const cv = document.getElementById("map"), ctx = cv.getContext("2d");
+let W = 0, H = 0, DPR = 1;
+const mobile = () => innerWidth <= 760;
+const RAD = 210; // distância dos projetos até a categoria (mundo)
+
+const cats = CATS.map((c, ci) => {
+  const cat = { kind: "cat", ci, x: c.pos[0], y: c.pos[1], label: c.name, e: 0, data: c };
+  const out = Math.atan2(c.pos[1], c.pos[0]), n = c.projects.length, spread = Math.min(2.6, .75 * (n - 1));
+  cat.projects = c.projects.map((p, pi) => {
+    const a = out + (n === 1 ? 0 : -spread / 2 + spread * pi / (n - 1));
+    return { kind: "project", cat, pi, ox: Math.cos(a) * RAD, oy: Math.sin(a) * RAD, label: p.short, star: p.star, data: p };
+  });
+  const R = rng(17 + ci);
+  cat.skills = [...new Set(c.projects.flatMap(p => p.skills))].map(name => {
+    const owners = cat.projects.filter(p => p.data.skills.includes(name));
+    const mx = owners.reduce((a, o) => a + o.ox, 0) / owners.length, my = owners.reduce((a, o) => a + o.oy, 0) / owners.length;
+    const k = owners.length === 1 ? 1.7 : 1.2;
+    return { kind: "skill", cat, name, label: name, owners, ax: mx * k, ay: my * k, ox: mx * k + (R() - .5) * 60, oy: my * k + (R() - .5) * 60 };
+  });
+  const labs = cat.projects.flatMap(p => {
+    const len = p.label.length * 11, out = [];
+    for (let d = 0; d <= len; d += 35) {
+      if (Math.abs(p.ox) < 60) out.push({ ox: p.ox - len / 2 + d, oy: p.oy + (p.oy < 0 ? -30 : 30), lab: 1 });
+      else out.push({ ox: p.ox + Math.sign(p.ox) * (25 + d), oy: p.oy - 6, lab: 1 });
+    }
+    return out;
+  });
+  const nodes = [{ ox: 0, oy: 0 }, ...cat.projects, ...labs, ...cat.skills];
+  for (let it = 0; it < 300; it++) for (const s of cat.skills) {
+    let fx = (s.ax - s.ox) * .02, fy = (s.ay - s.oy) * .02;
+    for (const o of nodes) {
+      if (o === s) continue;
+      const dx = s.ox - o.ox, dy = s.oy - o.oy, d = Math.hypot(dx, dy) + .01, min = o.lab ? 42 : o.kind === "skill" ? 70 : 95;
+      if (d < min) { fx += dx / d * (min - d) * .4; fy += dy / d * (min - d) * .4; }
+    }
+    s.ox += fx; s.oy += fy;
+  }
+  return cat;
+});
+const R0 = rng(3);
+const dust = Array.from({ length: 900 }, () => ({ x: (R0() - .5) * 2800, y: (R0() - .5) * 2000, r: .6 + R0() * 1.1, a: .08 + R0() * .22 }));
+const P = (n) => [n.cat.x + n.ox * n.cat.e, n.cat.y + n.oy * n.cat.e]; // posição atual de projeto/skill
+
+const cam = { x: 0, y: 0, k: 1 }, tgt = { x: 0, y: 0, k: 1 };
+const S = (x, y) => [(x - cam.x) * cam.k + W / 2, (y - cam.y) * cam.k + H / 2];
+const homeK = () => mobile() ? clamp(W / 1080, .3, 1) : clamp(Math.min(W / 1300, H / 960), .4, 1.3);
+const catK = () => mobile() ? clamp(W / 640, .4, 1.2) : clamp(Math.min(W / 900, H / 700), .6, 1.6);
+let focusCat = null, hover = null, selected = null, t0 = performance.now() / 1000;
+
+function goHome() {
+  if (selected) closePanel(false);
+  focusCat = null; hover = null;
+  Object.assign(tgt, { x: mobile() ? 0 : 40, y: mobile() ? 40 : -10, k: homeK() });
+  buildIndex();
+}
+function openCat(c) {
+  if (selected) closePanel(false);
+  focusCat = c; hover = null;
+  const pts = [[0, 0], ...c.projects.map(p => [p.ox, p.oy]), ...c.skills.map(s => [s.ox, s.oy])];
+  const x0 = Math.min(...pts.map(p => p[0])) - 150, x1 = Math.max(...pts.map(p => p[0])) + 150;
+  const y0 = Math.min(...pts.map(p => p[1])) - 50, y1 = Math.max(...pts.map(p => p[1])) + 50;
+  const top = mobile() ? 190 : 200, bot = mobile() ? 90 : 60, side = mobile() ? 10 : 40;
+  const k = clamp(Math.min((W - 2 * side) / (x1 - x0), (H - top - bot) / (y1 - y0)), .35, 1.5);
+  const midY = (top + H - bot) / 2;
+  Object.assign(tgt, { k, x: c.x + (x0 + x1) / 2, y: c.y + (y0 + y1) / 2 - (midY - H / 2) / k });
+  buildIndex();
+}
+function zoomAt(sx, sy, f) {
+  const wx = (sx - W / 2) / tgt.k + tgt.x, wy = (sy - H / 2) / tgt.k + tgt.y;
+  tgt.k = clamp(tgt.k * f, .3, 3);
+  tgt.x = wx - (sx - W / 2) / tgt.k; tgt.y = wy - (sy - H / 2) / tgt.k;
+}
+function resize() { DPR = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; }
+
+function focusSets() {
+  const n = selected || hover;
+  if (!n) return null;
+  if (n.kind === "project") return { p: new Set([n]), s: new Set(n.cat.skills.filter(s => s.owners.includes(n))) };
+  if (n.kind === "skill") return { p: new Set(n.owners), s: new Set([n]) };
+  return null;
+}
+
+function drawMap(t) {
+  cam.x += (tgt.x - cam.x) * .12; cam.y += (tgt.y - cam.y) * .12; cam.k += (tgt.k - cam.k) * .12;
+  for (const c of cats) { c.e += ((c === focusCat ? 1 : 0) - c.e) * .1; c.v = (c.v ?? 1) + ((!focusCat || c === focusCat ? 1 : 0) - (c.v ?? 1)) * .15; }
+  const x = ctx; x.setTransform(DPR, 0, 0, DPR, 0, 0); x.clearRect(0, 0, W, H);
+  const intro = t - t0, F = focusSets();
+
+  const step = 80, x0 = Math.floor(((-W / 2) / cam.k + cam.x) / step) * step, y0 = Math.floor(((-H / 2) / cam.k + cam.y) / step) * step;
+  x.lineWidth = 1; x.strokeStyle = "rgba(17,17,16,.06)"; x.beginPath();
+  for (let gx = x0; gx < x0 + W / cam.k + step; gx += step) { const [sx] = S(gx, 0); x.moveTo(sx, 0); x.lineTo(sx, H); }
+  for (let gy = y0; gy < y0 + H / cam.k + step; gy += step) { const [, sy] = S(0, gy); x.moveTo(0, sy); x.lineTo(W, sy); }
+  x.stroke();
+  for (const d of dust) { const [sx, sy] = S(d.x, d.y); if (sx < -5 || sy < -5 || sx > W + 5 || sy > H + 5) continue; x.globalAlpha = d.a; x.fillStyle = C.ink; x.fillRect(sx, sy, d.r * 1.4, d.r * 1.4); }
+  x.globalAlpha = 1;
+
+  // projetos e skills da categoria aberta (ou abrindo/fechando)
+  for (const c of cats) {
+    if (c.e < .02) continue;
+    const [cx, cy] = S(c.x, c.y), e = c.e;
+    for (const s of c.skills) for (const p of s.owners) {
+      const on = F && F.p.has(p) && F.s.has(s), [sx, sy] = S(...P(s)), [px, py] = S(...P(p));
+      x.globalAlpha = e * (on ? 1 : F ? .12 : .3); x.strokeStyle = on ? C.accent : C.ink; x.lineWidth = on ? 1.4 : 1;
+      x.setLineDash(on ? [] : [2, 4]); x.beginPath(); x.moveTo(px, py); x.lineTo(sx, sy); x.stroke();
+    }
+    x.setLineDash([]);
+    for (const p of c.projects) {
+      const [px, py] = S(...P(p));
+      x.globalAlpha = e * .7 * (F && !F.p.has(p) ? .4 : 1); x.strokeStyle = C.ink; x.lineWidth = 1;
+      x.beginPath(); x.moveTo(cx, cy); x.lineTo(px, py); x.stroke();
+    }
+    x.font = '11px "Geist Mono", monospace';
+    for (const s of c.skills) {
+      const on = F && F.s.has(s), [sx, sy] = S(...P(s));
+      x.globalAlpha = e * (on ? 1 : F ? .3 : .8); x.fillStyle = on ? C.accent : C.ink;
+      x.beginPath(); x.arc(sx, sy, on ? 4.5 : 3, 0, 7); x.fill();
+      if (!mobile() || on) { x.fillStyle = on ? C.accent : "#4a4741"; if (s.ox < -40) { x.textAlign = "right"; x.fillText(s.label, sx - 8, sy + 4); x.textAlign = "left"; } else x.fillText(s.label, sx + 8, sy + 4); }
+    }
+    c.projects.forEach((p, i) => {
+      const [px, py] = S(...P(p)), on = p === hover || p === selected, dim = F && !F.p.has(p);
+      const r = p.star ? 12 : 9;
+      x.globalAlpha = e * (dim ? .35 : 1);
+      const ph = (t * .5 + i * .2) % 1;
+      x.strokeStyle = C.accent; x.globalAlpha *= (1 - ph) * .7; x.lineWidth = 1.2;
+      x.beginPath(); x.arc(px, py, r + 2 + ph * 24, 0, 7); x.stroke();
+      x.globalAlpha = e * (dim ? .35 : 1);
+      x.fillStyle = on || p.star ? C.accent : C.ink; x.beginPath(); x.arc(px, py, on ? r + 3 : r, 0, 7); x.fill();
+      x.fillStyle = C.paper; x.beginPath(); x.arc(px, py, 2.6, 0, 7); x.fill();
+      const side = mobile() || Math.abs(p.ox) < 60 ? "c" : p.ox < 0 ? "l" : "r";
+      const fs = mobile() ? 17 : on ? 27 : 24;
+      x.font = `${fs}px "Instrument Serif", serif`; const tw = x.measureText(p.label).width;
+      let lx, ly;
+      if (side === "c") { x.textAlign = "center"; lx = px; ly = p.oy < 0 && !mobile() ? py - 22 : py + 32; p.bb = [lx - tw / 2, ly - fs, lx + tw / 2, ly + 6]; }
+      else if (side === "l") { x.textAlign = "right"; lx = px - 20; ly = py + 9; p.bb = [lx - tw, ly - fs, lx, ly + 6]; }
+      else { x.textAlign = "left"; lx = px + 20; ly = py + 9; p.bb = [lx, ly - fs, lx + tw, ly + 6]; }
+      x.fillStyle = on ? C.accent : C.ink; x.fillText(p.label, lx, ly);
+      if (!mobile()) { x.fillStyle = p.data.org ? C.accent : "#8b867d"; x.font = '10.5px "Geist Mono", monospace'; x.fillText(p.orgL || "Fast Shop", lx, ly - fs - 1); }
+      x.textAlign = "left";
+    });
+  }
+  x.globalAlpha = 1;
+
+  // categorias
+  cats.forEach((c, i) => {
+    const a = ease(clamp((intro - .4 - i * .12) / .7)); if (!a) return;
+    if (c.v < .02) return;
+    const [cx, cy] = S(c.x, c.y), on = hover === c, open = focusCat === c, dim = false;
+    x.globalAlpha = a * c.v;
+    if (!focusCat) {
+      const ph = (t * .45 + i * .25) % 1;
+      x.strokeStyle = C.accent; x.globalAlpha *= (1 - ph) * .6; x.lineWidth = 1.2;
+      x.beginPath(); x.arc(cx, cy, 20 + ph * 34, 0, 7); x.stroke();
+      x.globalAlpha = a * c.v;
+    }
+    x.fillStyle = open || on ? C.accent : C.ink; x.beginPath(); x.arc(cx, cy, 17, 0, 7); x.fill();
+    x.fillStyle = C.paper; x.beginPath(); x.arc(cx, cy, 4, 0, 7); x.fill(); x.textAlign = "center";
+    if (open) {
+      const L = Math.hypot(c.x, c.y), dx = -c.x / L, dy = -c.y / L, fs = mobile() ? 24 : 30;
+      x.font = `${fs}px "Instrument Serif", serif`; x.fillStyle = C.accent;
+      const tw = x.measureText(c.label).width; let lx, ly;
+      if (mobile()) { lx = cx - tw / 2; ly = cy + 46; }
+      else if (Math.abs(dx) > Math.abs(dy)) { lx = dx > 0 ? cx + 28 : cx - 28 - tw; ly = cy + fs * .35; }
+      else { lx = cx - tw / 2; ly = cy + dy * 44 + fs * .35; }
+      x.textAlign = "left"; x.fillText(c.label, lx, ly); c.bb = [lx, ly - fs, lx + tw, ly + 6];
+    } else {
+      const big = mobile() ? 30 : 44, under = c.y > 120;
+      x.fillStyle = on ? C.accent : C.ink; x.font = `${big}px "Instrument Serif", serif`;
+      const ly = under ? cy + 30 + big * .8 : cy - 32; x.fillText(c.label, cx, ly);
+      const tw = x.measureText(c.label).width; c.bb = [cx - tw / 2, ly - big, cx + tw / 2, ly + 6];
+    }
+    x.textAlign = "left";
+  });
+  x.globalAlpha = 1;
+
+  x.globalAlpha = 1;
+}
+
+const inBB = (b, mx, my) => b && mx > b[0] - 6 && mx < b[2] + 6 && my > b[1] - 4 && my < b[3] + 4;
+function hit(mx, my) {
+  if (focusCat && focusCat.e > .5) {
+    for (const p of focusCat.projects) { const [sx, sy] = S(...P(p)); if (Math.hypot(mx - sx, my - sy) < 22 || inBB(p.bb, mx, my)) return p; }
+    for (const s of focusCat.skills) { const [sx, sy] = S(...P(s)), L = s.label.length * 7 + 10; if (Math.hypot(mx - sx, my - sy) < 10 || ((s.ox < -40 ? mx < sx && mx > sx - L : mx > sx && mx < sx + L) && Math.abs(my - sy) < 9)) return s; }
+  }
+  for (const c of cats) { if (focusCat && c !== focusCat) continue; const [cx, cy] = S(c.x, c.y); if (Math.hypot(mx - cx, my - cy) < 26 || inBB(c.bb, mx, my)) return c; }
+  return null;
+}
+const pts = new Map(); let drag = null, pinch = 0;
+cv.addEventListener("pointerdown", e => {
+  cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pts.size === 1) drag = { x: e.clientX, y: e.clientY, moved: 0 };
+  if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); }
+});
+cv.addEventListener("pointermove", e => {
+  if (pts.has(e.pointerId)) pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pts.size === 2) {
+    const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (pinch) zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, d / pinch);
+    pinch = d; if (drag) drag.moved = 99; return;
+  }
+  if (drag && pts.size === 1) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag.moved += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY;
+    if (drag.moved > 5) { tgt.x -= dx / tgt.k; tgt.y -= dy / tgt.k; cam.x -= dx / cam.k; cam.y -= dy / cam.k; cv.classList.add("dragging"); }
+    return;
+  }
+  hover = hit(e.clientX, e.clientY);
+  cv.classList.toggle("hovering", !!hover && hover.kind !== "skill");
+});
+cv.addEventListener("pointerup", e => {
+  pts.delete(e.pointerId); if (pts.size < 2) pinch = 0;
+  cv.classList.remove("dragging");
+  if (drag && drag.moved < 6 && pts.size === 0) {
+    const h = hit(e.clientX, e.clientY);
+    if (h && h.kind === "project") openProject(h);
+    else if (h && h.kind === "cat") focusCat === h ? (selected && closePanel(true)) : openCat(h);
+    else if (h && h.kind === "skill") hover = h;
+    else if (selected) closePanel(true);
+  }
+  if (pts.size === 0) drag = null;
+});
+cv.addEventListener("pointerleave", () => { if (!drag) hover = null; });
+cv.addEventListener("wheel", e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * .0015)); }, { passive: false });
+document.getElementById("zin").onclick = () => zoomAt(W / 2, H / 2, 1.3);
+document.getElementById("zout").onclick = () => zoomAt(W / 2, H / 2, 1 / 1.3);
+document.getElementById("zfit").onclick = () => goHome();
+
+/* ---------- Índice: categorias, ou os projetos da categoria aberta ---------- */
+const idx = document.getElementById("index");
+function buildIndex() {
+  idx.innerHTML = "";
+  const head = document.createElement("h4");
+  const fit = document.getElementById("zfit"), hint = document.getElementById("hint");
+  if (!focusCat) {
+    idx.style.display = "none";
+    cats.forEach(c => {
+      const b = document.createElement("button");
+      b.innerHTML = `<span>${c.projects.length}</span>${c.label}`;
+      b.onclick = () => openCat(c); b.onmouseenter = () => hover = c; b.onmouseleave = () => hover = null;
+      idx.appendChild(b);
+    });
+    fit.textContent = T("center");
+    hint.textContent = mobile() ? T("hintHomeM") : T("hintHome");
+  } else {
+    idx.style.display = "";
+    const back = document.createElement("button"); back.className = "back";
+    back.innerHTML = `<span>←</span>${T("all")}`; back.onclick = goHome;
+    head.textContent = focusCat.label; idx.appendChild(back); idx.appendChild(head);
+    focusCat.projects.forEach((p, i) => {
+      const b = document.createElement("button"); if (p.star) b.className = "star";
+      b.innerHTML = `<span>${String(i + 1).padStart(2, "0")}</span><em>${dataOf(p).short}<small>${dataOf(p).org || T("org")}</small></em>`;
+      b.onclick = () => openProject(p); b.onmouseenter = () => hover = p; b.onmouseleave = () => hover = null;
+      idx.appendChild(b);
+    });
+    fit.textContent = T("back");
+    hint.textContent = mobile() ? T("hintCatM") : T("hintCat");
+  }
+}
+
+/* ---------- Painel do projeto ---------- */
+const panel = document.getElementById("panel"), pScroll = document.getElementById("p-scroll");
+let pDraw = null, pCanvas = null, lbItems = [], lbIdx = 0;
+function render(p) {
+  const d = dataOf(p), c = p.cat;
+  let h = `<div class="p-top mono"><span><b class="org">${d.org || T("org")}</b> · ${c.label} · ${p.pi + 1} / ${c.projects.length}</span><button class="chip" id="p-close">${T("close")}</button></div>
+    <h2>${d.title}</h2><div class="tags">${d.skills.map(s => `<span>${skT(s)}</span>`).join("")}</div>
+    <div class="p-viz"><canvas></canvas><span class="cap mono">${d.cap}</span></div>
+    <div class="sec"><h3>${T("problem")}</h3><p>${d.problema}</p></div>
+    <div class="sec"><h3>${T("solution")}</h3>${d.solucao}</div>`;
+  if (d.metricas.length || d.nota) h += `<div class="sec"><h3>${T("result")}</h3>${d.metricas.length ? `<div class="metrics">${d.metricas.map(([b, s]) => `<div class="metric"><b>${b}</b><span>${s}</span></div>`).join("")}</div>` : ""}${d.nota ? `<p class="note">${d.nota}</p>` : ""}</div>`;
+  if (d.publicacao) h += `<div class="sec"><h3>${T("pub")}</h3><a class="pub" href="${d.publicacao[2]}" target="_blank" rel="noopener"><b>${d.publicacao[0]}</b><span>${d.publicacao[1]}</span><i>${T("read")}</i></a>${d.codigo ? `<a class="pub code" href="${d.codigo}" target="_blank" rel="noopener"><span>${T("code")}</span><i>${d.codigo.replace("https://", "")} ↗</i></a>` : ""}</div>`;
+  if (d.custo) h += `<div class="sec"><h3>${T("cost")}</h3><p>${d.custo}</p></div>`;
+  if (d.diagramas.length) h += `<div class="sec"><h3>${T("arch")}</h3>${d.diagramas.map(k => `<figure class="dg" data-dg="${k}">${diagram(k)}<figcaption>${dcap(k)}</figcaption></figure>`).join("")}</div>`;
+  if (d.galeria) h += `<div class="sec"><h3>${T("screens")}</h3><div class="gv">
+    <button class="gv-main" aria-label="Ampliar"><img alt=""><span class="gv-zoom mono">${T("zoom")}</span></button>
+    <div class="gv-bar"><button class="gv-nav" data-d="-1" aria-label="Anterior">‹</button><p class="gv-cap"></p><button class="gv-nav" data-d="1" aria-label="Próxima">›</button></div>
+    <div class="gv-thumbs">${d.galeria.map(([f, cp], i) => `<button data-t="${i}" aria-label="${esc(cp)}"><img src="img/${f}" alt="" loading="lazy"></button>`).join("")}</div>
+  </div></div>`;
+  return h;
+}
+function openProject(p) {
+  if (focusCat !== p.cat) { focusCat = p.cat; buildIndex(); }
+  selected = p; hover = null;
+  const d = dataOf(p);
+  pScroll.innerHTML = render(p); pScroll.scrollTop = 0;
+  pCanvas = pScroll.querySelector(".p-viz canvas"); pDraw = VIZ[d.viz](d.lines);
+  document.getElementById("p-close").onclick = () => closePanel(true);
+  pScroll.querySelectorAll("[data-go]").forEach(a => a.onclick = e => { e.preventDefault(); const [ci, pi] = a.dataset.go.split(",").map(Number); openProject(cats[ci].projects[pi]); });
+  pScroll.querySelectorAll("figure.dg").forEach(f => f.onclick = () => openLB([{ svg: diagram(f.dataset.dg), cap: dcap(f.dataset.dg) }], 0));
+  const gv = pScroll.querySelector(".gv");
+  if (gv) {
+    let gi = 0;
+    const show = i => {
+      gi = (i + d.galeria.length) % d.galeria.length;
+      gv.querySelector(".gv-main img").src = "img/" + d.galeria[gi][0];
+      gv.querySelector(".gv-cap").innerHTML = `<i>${String(gi + 1).padStart(2, "0")} / ${d.galeria.length}</i>${d.galeria[gi][1]}`;
+      gv.querySelectorAll("[data-t]").forEach(b => b.classList.toggle("on", +b.dataset.t === gi));
+      const on = gv.querySelector("[data-t].on"); if (on) on.scrollIntoView({ block: "nearest", inline: "nearest" });
+    };
+    gv.querySelectorAll(".gv-nav").forEach(b => b.onclick = () => show(gi + +b.dataset.d));
+    gv.querySelectorAll("[data-t]").forEach(b => b.onclick = () => show(+b.dataset.t));
+    gv.querySelector(".gv-main").onclick = () => openLB(d.galeria.map(([f, cp]) => ({ img: "img/" + f, cap: cp })), gi);
+    show(0);
+  }
+  panel.classList.add("open"); panel.setAttribute("aria-hidden", "false"); document.body.classList.add("popen");
+  ["index", "hint"].concat(mobile() ? ["id"] : []).forEach(id => document.getElementById(id).classList.add("faded"));
+  const wx = p.cat.x + p.ox, wy = p.cat.y + p.oy, k = clamp(catK() * 1.25, .8, 1.9);
+  if (mobile()) Object.assign(tgt, { k, x: wx + 60 / k, y: wy - (H * .1 - H / 2) / k });
+  else {
+    const free = W - panel.offsetWidth - 24, lw = (p.label.length * 12) + 30;
+    const sx = p.ox < -60 ? Math.min(free - 60, Math.max(free / 2 + 150, lw + 40)) : Math.max(60, Math.min(free / 2 - 80, free - lw - 30));
+    Object.assign(tgt, { k, x: wx - (sx - W / 2) / k, y: wy });
+  }
+}
+function closePanel(recenter) {
+  selected = null; pDraw = null;
+  panel.classList.remove("open"); panel.setAttribute("aria-hidden", "true"); document.body.classList.remove("popen");
+  ["index", "hint", "id"].forEach(id => document.getElementById(id).classList.remove("faded"));
+  if (recenter && focusCat) openCat(focusCat);
+}
+const stepProject = n => { const ps = selected.cat.projects; openProject(ps[(selected.pi + n + ps.length) % ps.length]); };
+document.getElementById("p-prev").onclick = () => stepProject(-1);
+document.getElementById("p-next").onclick = () => stepProject(1);
+
+/* ---------- Visualização ampliada (desenhos e telas) ---------- */
+const lb = document.getElementById("lb");
+function showLB() {
+  const it = lbItems[lbIdx];
+  document.getElementById("lb-body").innerHTML = it.img ? `<img src="${it.img}" alt="">` : it.svg;
+  document.getElementById("lb-cap").textContent = (lbItems.length > 1 ? `${lbIdx + 1} / ${lbItems.length} — ` : "") + it.cap;
+  document.querySelectorAll(".lb-arrow").forEach(b => b.style.visibility = lbItems.length > 1 ? "visible" : "hidden");
+}
+function openLB(items, i) { lbItems = items; lbIdx = i; showLB(); lb.classList.add("show"); }
+function closeLB() { lb.classList.remove("show"); }
+const stepLB = n => { lbIdx = (lbIdx + n + lbItems.length) % lbItems.length; showLB(); };
+document.getElementById("lb-x").onclick = closeLB;
+document.getElementById("lb-prev").onclick = () => stepLB(-1);
+document.getElementById("lb-next").onclick = () => stepLB(1);
+lb.addEventListener("click", e => { if (e.target === lb) closeLB(); });
+
+addEventListener("keydown", e => {
+  const lbOpen = lb.classList.contains("show");
+  if (e.key === "Escape") { if (lbOpen) closeLB(); else if (selected) closePanel(true); else if (focusCat) goHome(); }
+  if (e.key === "ArrowRight") lbOpen ? stepLB(1) : selected && stepProject(1);
+  if (e.key === "ArrowLeft") lbOpen ? stepLB(-1) : selected && stepProject(-1);
+});
+
+function frame(ms) {
+  const t = ms / 1000;
+  drawMap(t);
+  if (pDraw && pCanvas) {
+    const w = pCanvas.clientWidth, h = pCanvas.clientHeight;
+    if (w && h) {
+      if (pCanvas.width !== w * DPR || pCanvas.height !== h * DPR) { pCanvas.width = w * DPR; pCanvas.height = h * DPR; }
+      const x = pCanvas.getContext("2d"); x.setTransform(DPR, 0, 0, DPR, 0, 0); x.clearRect(0, 0, w, h);
+      pDraw(x, w, h, t);
+    }
+  }
+  requestAnimationFrame(frame);
+}
+addEventListener("resize", () => { resize(); if (!selected) focusCat ? openCat(focusCat) : goHome(); });
+function applyLang(l) {
+  LANG = l; try { localStorage.setItem("lang", l); } catch (e) {}
+  document.documentElement.lang = l === "en" ? "en" : "pt-BR";
+  document.getElementById("bio").textContent = T("bio");
+  document.getElementById("cvlink").textContent = T("cv");
+  document.getElementById("p-prev").textContent = T("prev");
+  document.getElementById("p-next").textContent = T("next");
+  document.getElementById("lb-x").textContent = T("close");
+  document.querySelectorAll("#lang button").forEach(b => b.classList.toggle("on", b.dataset.l === l));
+  cats.forEach(c => {
+    c.label = l === "en" ? CATS_EN[c.ci].name : c.data.name;
+    c.projects.forEach(p => { const d = dataOf(p); p.label = d.short; p.orgL = d.org || T("org"); });
+    c.skills.forEach(s => s.label = skT(s.name));
+  });
+  buildIndex();
+  if (selected) { const st = pScroll.scrollTop; openProject(selected); pScroll.scrollTop = st; }
+}
+document.querySelectorAll("#lang button").forEach(b => b.onclick = () => applyLang(b.dataset.l));
+resize(); goHome(); Object.assign(cam, tgt); applyLang(LANG);
+document.fonts.ready.then(() => { t0 = performance.now() / 1000; });
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
