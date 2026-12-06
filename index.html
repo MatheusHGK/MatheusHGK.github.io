@@ -369,6 +369,21 @@ const DIAGRAMS = {
     edges: [["g", "n"], ["n", "m"], ["m", "b"], ["i", "c"], ["c", "p"], ["p", "r"], ["b", "p", { v: 1, dash: 1 }]],
     cap: "A MiniSom separa o problema em 9 partes mais simples, e cada parte ganha o seu próprio Gradient Boosting."
   },
+  casas: {
+    w: 720, h: 282, title: "Arquitetura da previsão de preços de imóveis",
+    nodes: [
+      { id: "f", x: 0, y: 14, w: 160, h: 80, t: "Fontes", s: "21 mil vendas|King County|+ 26 variáveis por CEP", k: "src" },
+      { id: "b", x: 186, y: 14, w: 160, h: 80, t: "Base limpa", s: "remove impossíveis|venda mais recente|20% guardados" },
+      { id: "g", x: 372, y: 14, w: 160, h: 80, t: "Grid de modelos", s: "LightGBM · XGBoost|CatBoost · 5 folds", k: "hl" },
+      { id: "c", x: 558, y: 14, w: 162, h: 80, t: "Campeão", s: "CatBoost · log do preço|620 árvores" },
+      { id: "h", x: 558, y: 186, w: 162, h: 80, t: "Casas nunca vistas", s: "4.295 casas|MAPE 11,5% · R² 0,91", k: "hl" },
+      { id: "e", x: 372, y: 186, w: 160, h: 80, t: "Endpoint", s: "Databricks|Model Serving" },
+      { id: "s", x: 186, y: 186, w: 160, h: 80, t: "Site ou sistema", s: "envia os dados da casa" },
+      { id: "r", x: 0, y: 186, w: 160, h: 80, t: "Preço previsto", s: "em ~1 segundo", k: "hl" }
+    ],
+    edges: [["f", "b"], ["b", "g"], ["g", "c"], ["c", "h", { label: "teste final" }], ["h", "e"], ["e", "s", { both: 1 }], ["s", "r"]],
+    cap: "O erro estimado na validação cruzada (11,3%) se confirmou nas casas guardadas desde o início (11,5%). Depois, o campeão foi publicado como endpoint."
+  },
   clas: {
     w: 720, h: 262, title: "Arquitetura da classificação de produtos",
     lanes: [[12, "1 · BASE DE REFERÊNCIA"], [146, "2 · PRODUTO NOVO"]],
@@ -514,6 +529,23 @@ const CATS = [
         diagramas: ["prev"]
       },
       {
+        short: "Previsão de preços de imóveis", title: "Previsão de preços de imóveis em Seattle", viz: "scatter", org: "Case técnico",
+        skills: ["CatBoost", "LightGBM", "XGBoost", "SHAP", "Model Serving"],
+        cap: "previsto × real · faixa de erro de até 20%",
+        problema: "Case técnico de processo seletivo: estimar o preço de venda de uma casa antes da venda, a partir das características do imóvel e do perfil do bairro. A base pública tem 21 mil vendas em King County (Seattle), de maio de 2014 a maio de 2015, unidas a 26 variáveis demográficas por CEP.",
+        solucao: `
+          <h4>Dados</h4>
+          <p>Removi 17 registros impossíveis (0 quartos, 33 quartos numa casa pequena) e, nas casas vendidas mais de uma vez, mantive só a venda mais recente. 20% das vendas (4.295 casas) ficaram guardadas desde o início, fora de toda a seleção, para medir o erro em casas que o modelo nunca viu.</p>
+          <h4>Modelos e parametrização</h4>
+          <p>9 versões da base, 4 formas de prever o preço e 4 algoritmos (LightGBM, XGBoost, CatBoost e Gradient Boosting), comparados com validação cruzada de 5 partes. A parametrização seguiu o mesmo método da previsão de demanda: primeiro o número de árvores, com a parada antecipada calibrada em três rodadas até parar no cotovelo da curva, depois a profundidade. Venceu o CatBoost prevendo o log do preço, com 620 árvores e profundidade 8.</p>
+          <h4>Explicação e deploy</h4>
+          <p>O SHAP mostra como cada característica empurra o preço: localização, área e padrão construtivo pesam mais, e a vista eleva o preço em até cerca de 40% nas casas que têm. O modelo está publicado num endpoint do Databricks Model Serving; os dados demográficos entram automaticamente pelo CEP. Também deixei desenhados o monitoramento (viés, MAPE mensal e drift) e o retreino com troca só se o modelo novo errar menos.</p>`,
+        metricas: [["11,3% → 11,5%", "erro médio (MAPE) estimado na validação cruzada e medido nas casas nunca vistas"], ["R² 0,91", "acima dos trabalhos publicados na mesma base (0,73 a 0,89)"], ["~1 s", "de resposta do endpoint, rápido o bastante para um site"]],
+        nota: "84,5% das casas ficaram com erro de até 20% e 58,8% com erro abaixo de 10%. A casa típica erra entre 7% e 10% em todas as faixas de preço.",
+        codigo: "https://github.com/MatheusHGK/previsao-precos-casas-construcao-e-deploy",
+        diagramas: ["casas"]
+      },
+      {
         short: "Previsão de resistência em nanodispositivo quântico", title: "Previsão de resistência em nanodispositivo quântico", viz: "moire", org: "Mestrado · Mackenzie",
         skills: ["MiniSom", "Gradient Boosting", "Clusterização", "Física computacional"],
         cap: "duas camadas torcidas → padrão moiré",
@@ -548,7 +580,7 @@ const CATS = [
       },
       {
         short: "Similar disponível", title: "Vitrine de similar disponível na região", viz: "reco",
-        skills: ["Azure Functions", "API VTEX", "Embeddings"],
+        skills: ["Azure Functions", "API VTEX", "Embeddings", "Databricks", "Live Tables"],
         cap: "indisponível → similar que chega",
         problema: "Se o produto estava indisponível na região do cliente, a página mostrava só um aviso: o cliente chegava e não tinha para onde ir.",
         solucao: `<p>Quando o produto não pode ser entregue no CEP do cliente, a vitrine troca o beco sem saída por similares que chegam até ele.</p>
@@ -564,7 +596,7 @@ const CATS = [
       },
       {
         short: "Cross-sell", title: "Lógica de cross-sell", viz: "reco",
-        skills: ["Regras de afinidade"],
+        skills: ["Regras de afinidade", "Databricks"],
         cap: "produto → complementos",
         problema: "A vitrine de cross-sell que existe hoje na página de produto é mantida à mão e cobre só cerca de 190 produtos.",
         solucao: `<p>Desenhei a lógica para estender o cross-sell ao catálogo inteiro, com três tipos de recomendação:</p><ul><li><b>Afinidade:</b> produtos que se completam, como TV e soundbar. A afinidade vem da co-compra medida por <i>lift</i>, que mostra quanto um produto aparece junto com outro além do acaso, para não recomendar sempre o mais vendido da loja.</li><li><b>Acessório:</b> o que o produto exige para funcionar, como lava-louças e o sabão em cápsula da máquina. Os acessórios são ligados ao aparelho pelo modelo no nome, o que funciona até em lançamento, quando ainda não existe histórico de compra.</li><li><b>Serviço:</b> o serviço que acompanha o produto, como a instalação da TV ou da geladeira.</li></ul><p>No fim, os candidatos passam por filtros de estoque, diversidade (para a vitrine não encher de um só tipo de acessório) e faixa de preço.</p><p>Essa lógica é a base para aprimorar a vitrine de cross-sell que já existe hoje na página de produto da Fast Shop.</p>`,
@@ -639,20 +671,20 @@ const UI = {
     bio: "Cientista de dados. Construo modelos que saem do notebook e entram em produção.",
     cv: "currículo", center: "centralizar", back: "← voltar ao mapa", all: "todas as categorias",
     hintHome: "clique num tema para ver os projetos", hintHomeM: "toque num tema",
-    hintCat: "clique num projeto para ver os detalhes", hintCatM: "toque num projeto",
+    hintCat: "clique num projeto para ver os detalhes · dê zoom para ver as tecnologias", hintCatM: "toque num projeto",
     close: "fechar ✕", prev: "← anterior", next: "próximo →",
     problem: "Problema", solution: "Solução", result: "Resultado", pub: "Publicação", cost: "Custo", arch: "Arquitetura", screens: "FastAI em telas",
-    read: "ler o artigo ↗", code: "Código e modelo treinado no GitHub", zoom: "ampliar ⤢",
+    read: "ler o artigo ↗", code: "Código e modelo treinado no GitHub", zoom: "ampliar ⤢", codeH: "Código", repo: "Notebooks de construção e deploy no GitHub",
     excel: "Excel manual", valid: "validado", org: "Fast Shop"
   },
   en: {
     bio: "Data scientist. I build models that leave the notebook and go into production.",
     cv: "résumé", center: "center", back: "← back to map", all: "all categories",
     hintHome: "click a theme to see the projects", hintHomeM: "tap a theme",
-    hintCat: "click a project to see the details", hintCatM: "tap a project",
+    hintCat: "click a project to see the details · zoom in to see the technologies", hintCatM: "tap a project",
     close: "close ✕", prev: "← previous", next: "next →",
     problem: "Problem", solution: "Solution", result: "Result", pub: "Publication", cost: "Cost", arch: "Architecture", screens: "FastAI screens",
-    read: "read the paper ↗", code: "Code and trained model on GitHub", zoom: "enlarge ⤢",
+    read: "read the paper ↗", code: "Code and trained model on GitHub", zoom: "enlarge ⤢", codeH: "Code", repo: "Construction and deploy notebooks on GitHub",
     excel: "manual Excel", valid: "validated", org: "Fast Shop"
   }
 };
@@ -701,6 +733,9 @@ const DIAGRAMS_EN = {
   tbg: { title: "Divide and conquer: MiniSom + GBR", lanes: ["TRAINING", "PREDICTION"],
     nodes: { g: ["Green's functions", "289K samples|18 angles"], n: ["Normalization", "StandardScaler|MinMaxScaler"], m: ["MiniSom", "9 clusters|chosen by AIC/BIC"], b: ["9 GBR submodels", "one per cluster"], i: ["Input", "contacts · energy|twist angle"], c: ["MiniSom", "identifies the cluster"], p: ["Cluster GBR", "predicts the conductance"], r: ["Resistance", "four-terminal|no supercomputer"] },
     cap: "MiniSom splits the problem into 9 simpler parts, and each part gets its own Gradient Boosting." },
+  casas: { title: "House price prediction architecture", labels: { 3: "final test" },
+    nodes: { f: ["Sources", "21K sales|King County|+ 26 ZIP variables"], b: ["Clean base", "removes impossible ones|most recent sale|20% held out"], g: ["Model grid", "LightGBM · XGBoost|CatBoost · 5 folds"], c: ["Champion", "CatBoost · log of price|620 trees"], h: ["Never-seen houses", "4,295 houses|MAPE 11.5% · R² 0.91"], e: ["Endpoint", "Databricks|Model Serving"], s: ["Website or system", "sends the house data"], r: ["Predicted price", "in ~1 second"] },
+    cap: "The error estimated in cross-validation (11.3%) was confirmed on the houses held out from the start (11.5%). Then the champion was published as an endpoint." },
   clas: { title: "Product classification architecture", lanes: ["1 · REFERENCE BASE", "2 · NEW PRODUCT"], labels: { 6: "yes", 7: "no" },
     nodes: { c: ["Catalog", "~80K products"], a: ["AI Classify + LLM", "right · wrong · doubtful|suggests subcategory"], r: ["Manual review", "2% flagged|1.1% confirmed"], b: ["Model base", "guaranteed classification"], n: ["New product", "Fast Shop or|Marketplace"], e: ["Embedding", "gte-large|normalized"], k: ["Top 3 similar", "dot product|against the base"], d: ["All 3 in the same|subcategory?", ""], y: ["Inherits the hierarchy", ""], no: ["Manual review", ""] },
     cap: "AI flags the errors, the review confirms, and the clean base becomes the reference to classify every new product, without depending on the seller's registration." }
@@ -783,6 +818,18 @@ const CATS_EN = [
       metricas: [["70% → <50%", "average forecast error (MAPE) by product, store/DC and fortnight, reaching the area target"], ["9 of 11", "product categories with error below 17% in the category forecast, versus 30% to 36% from the previous model"], ["2,500+", "combinations of features, models and parameters tested"]],
       nota: "The target applies to the catalog excluding speakers and antennas, push-demand categories: everything that arrived sold within hours, so forecasting added no value.",
       custo: "R$ 1,200 in processing, from creation to tuning. The cost was high because no GPU was available and everything ran on CPU; on a GPU 4 times cheaper, the same work would cost about R$ 300." },
+    { short: "House price prediction", title: "House price prediction in Seattle", org: "Technical case",
+      cap: "predicted × actual · error band of up to 20%",
+      problema: "Technical case for a hiring process: estimate a house's sale price before the sale, from the property's characteristics and the neighborhood profile. The public base has 21K sales in King County (Seattle), from May 2014 to May 2015, joined to 26 demographic variables per ZIP code.",
+      solucao: `
+        <h4>Data</h4>
+        <p>I removed 17 impossible records (0 bedrooms, 33 bedrooms in a small house) and, for houses sold more than once, kept only the most recent sale. 20% of the sales (4,295 houses) were held out from the start, outside the whole selection, to measure the error on houses the model never saw.</p>
+        <h4>Models and tuning</h4>
+        <p>9 versions of the base, 4 ways of predicting the price and 4 algorithms (LightGBM, XGBoost, CatBoost and Gradient Boosting), compared with 5-fold cross-validation. Tuning followed the same method as demand forecasting: first the number of trees, with early stopping calibrated over three rounds until it stopped at the elbow of the curve, then the depth. CatBoost predicting the log of the price won, with 620 trees and depth 8.</p>
+        <h4>Explanation and deploy</h4>
+        <p>SHAP shows how each characteristic pushes the price: location, area and construction grade weigh the most, and a view raises the price by up to about 40% in the houses that have one. The model is published on a Databricks Model Serving endpoint; the demographic data comes in automatically through the ZIP code. I also designed the monitoring (bias, monthly MAPE and drift) and the retraining, with a swap only if the new model makes fewer errors.</p>`,
+      metricas: [["11.3% → 11.5%", "average error (MAPE) estimated in cross-validation and measured on the never-seen houses"], ["R² 0.91", "above the published work on the same base (0.73 to 0.89)"], ["~1 s", "endpoint response, fast enough for a website"]],
+      nota: "84.5% of the houses had an error of up to 20% and 58.8% an error below 10%. The typical house misses by 7% to 10% in every price range." },
     { short: "Resistance prediction in a quantum nanodevice", title: "Resistance prediction in a quantum nanodevice", org: "Master's · Mackenzie",
       cap: "two twisted layers → moiré pattern",
       problema: "In my master's, I studied quantum transport in twisted bilayer graphene (TBG) devices. Calculating the resistance of these devices requires the conductance matrix, obtained with Green's functions: the most expensive step, with about 3 hours of supercomputer simulation for each case.",
@@ -963,6 +1010,18 @@ const VIZ = {
       }
     };
   },
+  scatter() {
+    const r = rng(5), pts = Array.from({ length: 150 }, () => { const v = .08 + Math.pow(r(), 1.4) * .84, e = (r() + r() + r() - 1.5) * .09; return [v, clamp(v + e, .03, .97), Math.abs(e) <= v * .2 + .02]; });
+    return (x, w, h, t) => {
+      const c = t % 8, n = Math.floor(ease(clamp(c / 4)) * pts.length), fade = c > 7 ? 1 - (c - 7) : 1;
+      const X = v => w * .06 + v * w * .88, Y = v => h * .92 - v * h * .84;
+      x.fillStyle = "rgba(255,79,31,.10)"; x.beginPath(); x.moveTo(X(0), Y(0)); x.lineTo(X(1), Y(1.2)); x.lineTo(X(1), Y(.8)); x.closePath(); x.fill();
+      x.setLineDash([4, 4]); x.strokeStyle = C.muted; x.lineWidth = 1; x.beginPath(); x.moveTo(X(0), Y(0)); x.lineTo(X(1), Y(1)); x.stroke(); x.setLineDash([]);
+      x.globalAlpha = fade;
+      for (let i = 0; i < n; i++) { const [a, b, ok] = pts[i]; x.fillStyle = ok ? C.accent : C.paper; x.beginPath(); x.arc(X(a), Y(b), 2.6, 0, 7); x.fill(); }
+      x.globalAlpha = 1;
+    };
+  },
   pipeline() {
     return (x, w, h, t) => {
       const gx = w * .5;
@@ -1042,28 +1101,32 @@ const VIZ = {
 const cv = document.getElementById("map"), ctx = cv.getContext("2d");
 let W = 0, H = 0, DPR = 1;
 const mobile = () => innerWidth <= 760;
+const skillVis = c => clamp((Math.min(cam.k, tgt.k) / (c.fitK || cam.k) - 1.05) / .2);
+const NUDGE = { "Gradient Boosting": [0, -78], "Física computacional": [-48, -25] }; // ajuste manual de posição de tecnologia
 const RAD = 210; // distância dos projetos até a categoria (mundo)
 
+const wrapL = t => { if (t.length <= 30) return [t]; const m = t.length / 2; let b = -1; for (let i = 0; i < t.length; i++) if (t[i] === " " && (b < 0 || Math.abs(i - m) < Math.abs(b - m))) b = i; return [t.slice(0, b), t.slice(b + 1)]; };
 const cats = CATS.map((c, ci) => {
   const cat = { kind: "cat", ci, x: c.pos[0], y: c.pos[1], label: c.name, e: 0, data: c };
-  const out = Math.atan2(c.pos[1], c.pos[0]), n = c.projects.length, spread = Math.min(2.6, .75 * (n - 1));
+  const out = Math.atan2(c.pos[1], c.pos[0]), n = c.projects.length, hz = Math.abs(Math.sin(out)), spread = Math.min(2.8, (.75 + .15 * hz) * (n - 1)), PR = RAD * (1 + .15 * Math.max(0, n - 3) * hz);
   cat.projects = c.projects.map((p, pi) => {
-    const a = out + (n === 1 ? 0 : -spread / 2 + spread * pi / (n - 1));
-    return { kind: "project", cat, pi, ox: Math.cos(a) * RAD, oy: Math.sin(a) * RAD, label: p.short, star: p.star, data: p };
+    const a = out + (n === 1 ? 0 : -spread / 2 + spread * pi / (n - 1)), dir = c.pos[1] < 0 ? -1 : 1;
+    const [ox, oy] = mobile() ? [(pi % 2 ? 1 : -1) * 30, dir * (115 + pi * 100)] : [Math.cos(a) * PR, Math.sin(a) * PR];
+    return { kind: "project", cat, pi, ox, oy, label: p.short, star: p.star, data: p };
   });
   const R = rng(17 + ci);
   cat.skills = [...new Set(c.projects.flatMap(p => p.skills))].map(name => {
     const owners = cat.projects.filter(p => p.data.skills.includes(name));
     const mx = owners.reduce((a, o) => a + o.ox, 0) / owners.length, my = owners.reduce((a, o) => a + o.oy, 0) / owners.length;
-    const k = owners.length === 1 ? 1.7 : 1.2;
+    const k = owners.length === 1 ? 1.4 : 1.1;
     return { kind: "skill", cat, name, label: name, owners, ax: mx * k, ay: my * k, ox: mx * k + (R() - .5) * 60, oy: my * k + (R() - .5) * 60 };
   });
   const labs = cat.projects.flatMap(p => {
-    const len = p.label.length * 11, out = [];
-    for (let d = 0; d <= len; d += 35) {
-      if (Math.abs(p.ox) < 60) out.push({ ox: p.ox - len / 2 + d, oy: p.oy + (p.oy < 0 ? -30 : 30), lab: 1 });
-      else out.push({ ox: p.ox + Math.sign(p.ox) * (25 + d), oy: p.oy - 6, lab: 1 });
-    }
+    const L = wrapL(p.label), len = Math.max(...L.map(l => l.length)) * 11, out = [];
+    L.forEach((_, li) => { for (let d = 0; d <= len; d += 35) {
+      if (Math.abs(p.ox) < 60) out.push({ ox: p.ox - len / 2 + d, oy: p.oy + (p.oy < 0 ? -30 : 30) + li * 26, lab: 1 });
+      else out.push({ ox: p.ox + Math.sign(p.ox) * (25 + d), oy: p.oy - 6 + li * 26, lab: 1 });
+    } });
     return out;
   });
   const nodes = [{ ox: 0, oy: 0 }, ...cat.projects, ...labs, ...cat.skills];
@@ -1076,6 +1139,7 @@ const cats = CATS.map((c, ci) => {
     }
     s.ox += fx; s.oy += fy;
   }
+  for (const s of cat.skills) if (NUDGE[s.name]) { s.ox += NUDGE[s.name][0]; s.oy += NUDGE[s.name][1]; }
   return cat;
 });
 const R0 = rng(3);
@@ -1097,13 +1161,22 @@ function goHome() {
 function openCat(c) {
   if (selected) closePanel(false);
   focusCat = c; hover = null;
-  const pts = [[0, 0], ...c.projects.map(p => [p.ox, p.oy]), ...c.skills.map(s => [s.ox, s.oy])];
-  const x0 = Math.min(...pts.map(p => p[0])) - 150, x1 = Math.max(...pts.map(p => p[0])) + 150;
-  const y0 = Math.min(...pts.map(p => p[1])) - 50, y1 = Math.max(...pts.map(p => p[1])) + 50;
-  const top = mobile() ? 190 : 200, bot = mobile() ? 90 : 60, side = mobile() ? 10 : 40;
-  const k = clamp(Math.min((W - 2 * side) / (x1 - x0), (H - top - bot) / (y1 - y0)), .35, 1.5);
+  const M = mobile(), top = M ? 190 : 200, bot = M ? 90 : 60, side = M ? 16 : 40, right = M ? 16 : 300;
+  const lwid = p => Math.max(...wrapL(p.label).map(l => l.length)) * (M ? 8 : 11) + (M ? 0 : 30);
+  let k = 1, x0, x1, y0, y1;
+  for (let it = 0; it < 5; it++) {
+    const pts = [[0, 0], ...c.projects.flatMap(p => {
+      const w = lwid(p) / k;
+      if (M || Math.abs(p.ox) < 60) return [[p.ox - w / 2, p.oy], [p.ox + w / 2, p.oy + (M ? 60 / k : 0)]];
+      return [[p.ox, p.oy], [p.ox + Math.sign(p.ox) * w, p.oy]];
+    }), ...(M ? [] : c.skills.map(s => [s.ox * 1.3, s.oy * 1.3]))];
+    x0 = Math.min(...pts.map(p => p[0])) - 30 / k; x1 = Math.max(...pts.map(p => p[0])) + 30 / k;
+    y0 = Math.min(...pts.map(p => p[1])) - 50 / k; y1 = Math.max(...pts.map(p => p[1])) + 50 / k;
+    k = clamp(Math.min((W - side - right) / (x1 - x0), (H - top - bot) / (y1 - y0)), .35, M ? 1.2 : 1.6);
+  }
+  c.fitK = k; c.fitC = [(side + W - right) / 2, (top + H - bot) / 2];
   const midY = (top + H - bot) / 2;
-  Object.assign(tgt, { k, x: c.x + (x0 + x1) / 2, y: c.y + (y0 + y1) / 2 - (midY - H / 2) / k });
+  Object.assign(tgt, { k, x: c.x + (x0 + x1) / 2 + (right - side) / 2 / k, y: c.y + (y0 + y1) / 2 - (midY - H / 2) / k });
   buildIndex();
 }
 function zoomAt(sx, sy, f) {
@@ -1139,9 +1212,10 @@ function drawMap(t) {
   for (const c of cats) {
     if (c.e < .02) continue;
     const [cx, cy] = S(c.x, c.y), e = c.e;
+    c.sv = skillVis(c);
     for (const s of c.skills) for (const p of s.owners) {
       const on = F && F.p.has(p) && F.s.has(s), [sx, sy] = S(...P(s)), [px, py] = S(...P(p));
-      x.globalAlpha = e * (on ? 1 : F ? .12 : .3); x.strokeStyle = on ? C.accent : C.ink; x.lineWidth = on ? 1.4 : 1;
+      x.globalAlpha = e * (on ? 1 : (F ? .12 : .3) * c.sv); if (!x.globalAlpha) continue; x.strokeStyle = on ? C.accent : C.ink; x.lineWidth = on ? 1.4 : 1;
       x.setLineDash(on ? [] : [2, 4]); x.beginPath(); x.moveTo(px, py); x.lineTo(sx, sy); x.stroke();
     }
     x.setLineDash([]);
@@ -1153,7 +1227,7 @@ function drawMap(t) {
     x.font = '11px "Geist Mono", monospace';
     for (const s of c.skills) {
       const on = F && F.s.has(s), [sx, sy] = S(...P(s));
-      x.globalAlpha = e * (on ? 1 : F ? .3 : .8); x.fillStyle = on ? C.accent : C.ink;
+      x.globalAlpha = e * (on ? 1 : (F ? .3 : .8) * c.sv); if (!x.globalAlpha) continue; x.fillStyle = on ? C.accent : C.ink;
       x.beginPath(); x.arc(sx, sy, on ? 4.5 : 3, 0, 7); x.fill();
       if (!mobile() || on) { x.fillStyle = on ? C.accent : "#4a4741"; if (s.ox < -40) { x.textAlign = "right"; x.fillText(s.label, sx - 8, sy + 4); x.textAlign = "left"; } else x.fillText(s.label, sx + 8, sy + 4); }
     }
@@ -1169,12 +1243,12 @@ function drawMap(t) {
       x.fillStyle = C.paper; x.beginPath(); x.arc(px, py, 2.6, 0, 7); x.fill();
       const side = mobile() || Math.abs(p.ox) < 60 ? "c" : p.ox < 0 ? "l" : "r";
       const fs = mobile() ? 17 : on ? 27 : 24;
-      x.font = `${fs}px "Instrument Serif", serif`; const tw = x.measureText(p.label).width;
+      x.font = `${fs}px "Instrument Serif", serif`; const L = wrapL(p.label), tw = Math.max(...L.map(l => x.measureText(l).width)), lh = fs * 1.05, ex = (L.length - 1) * lh;
       let lx, ly;
-      if (side === "c") { x.textAlign = "center"; lx = px; ly = p.oy < 0 && !mobile() ? py - 22 : py + 32; p.bb = [lx - tw / 2, ly - fs, lx + tw / 2, ly + 6]; }
-      else if (side === "l") { x.textAlign = "right"; lx = px - 20; ly = py + 9; p.bb = [lx - tw, ly - fs, lx, ly + 6]; }
-      else { x.textAlign = "left"; lx = px + 20; ly = py + 9; p.bb = [lx, ly - fs, lx + tw, ly + 6]; }
-      x.fillStyle = on ? C.accent : C.ink; x.fillText(p.label, lx, ly);
+      if (side === "c") { x.textAlign = "center"; lx = px; ly = p.oy < 0 && !mobile() ? py - 22 - ex : py + 32; p.bb = [lx - tw / 2, ly - fs, lx + tw / 2, ly + 6 + ex]; }
+      else if (side === "l") { x.textAlign = "right"; lx = px - 20; ly = py + 9 - ex / 2; p.bb = [lx - tw, ly - fs, lx, ly + 6 + ex]; }
+      else { x.textAlign = "left"; lx = px + 20; ly = py + 9 - ex / 2; p.bb = [lx, ly - fs, lx + tw, ly + 6 + ex]; }
+      x.fillStyle = on ? C.accent : C.ink; L.forEach((l, li) => x.fillText(l, lx, ly + li * lh));
       if (!mobile()) { x.fillStyle = p.data.org ? C.accent : "#8b867d"; x.font = '10.5px "Geist Mono", monospace'; x.fillText(p.orgL || "Fast Shop", lx, ly - fs - 1); }
       x.textAlign = "left";
     });
@@ -1220,7 +1294,7 @@ const inBB = (b, mx, my) => b && mx > b[0] - 6 && mx < b[2] + 6 && my > b[1] - 4
 function hit(mx, my) {
   if (focusCat && focusCat.e > .5) {
     for (const p of focusCat.projects) { const [sx, sy] = S(...P(p)); if (Math.hypot(mx - sx, my - sy) < 22 || inBB(p.bb, mx, my)) return p; }
-    for (const s of focusCat.skills) { const [sx, sy] = S(...P(s)), L = s.label.length * 7 + 10; if (Math.hypot(mx - sx, my - sy) < 10 || ((s.ox < -40 ? mx < sx && mx > sx - L : mx > sx && mx < sx + L) && Math.abs(my - sy) < 9)) return s; }
+    if (focusCat.sv > .5) for (const s of focusCat.skills) { const [sx, sy] = S(...P(s)), L = s.label.length * 7 + 10; if (Math.hypot(mx - sx, my - sy) < 10 || ((s.ox < -40 ? mx < sx && mx > sx - L : mx > sx && mx < sx + L) && Math.abs(my - sy) < 9)) return s; }
   }
   for (const c of cats) { if (focusCat && c !== focusCat) continue; const [cx, cy] = S(c.x, c.y); if (Math.hypot(mx - cx, my - cy) < 26 || inBB(c.bb, mx, my)) return c; }
   return null;
@@ -1261,8 +1335,9 @@ cv.addEventListener("pointerup", e => {
 });
 cv.addEventListener("pointerleave", () => { if (!drag) hover = null; });
 cv.addEventListener("wheel", e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * .0015)); }, { passive: false });
-document.getElementById("zin").onclick = () => zoomAt(W / 2, H / 2, 1.3);
-document.getElementById("zout").onclick = () => zoomAt(W / 2, H / 2, 1 / 1.3);
+const zc = () => focusCat && focusCat.fitC && !selected ? focusCat.fitC : [W / 2, H / 2];
+document.getElementById("zin").onclick = () => zoomAt(...zc(), 1.3);
+document.getElementById("zout").onclick = () => zoomAt(...zc(), 1 / 1.3);
 document.getElementById("zfit").onclick = () => goHome();
 
 /* ---------- Índice: categorias, ou os projetos da categoria aberta ---------- */
@@ -1309,6 +1384,7 @@ function render(p) {
     <div class="sec"><h3>${T("solution")}</h3>${d.solucao}</div>`;
   if (d.metricas.length || d.nota) h += `<div class="sec"><h3>${T("result")}</h3>${d.metricas.length ? `<div class="metrics">${d.metricas.map(([b, s]) => `<div class="metric"><b>${b}</b><span>${s}</span></div>`).join("")}</div>` : ""}${d.nota ? `<p class="note">${d.nota}</p>` : ""}</div>`;
   if (d.publicacao) h += `<div class="sec"><h3>${T("pub")}</h3><a class="pub" href="${d.publicacao[2]}" target="_blank" rel="noopener"><b>${d.publicacao[0]}</b><span>${d.publicacao[1]}</span><i>${T("read")}</i></a>${d.codigo ? `<a class="pub code" href="${d.codigo}" target="_blank" rel="noopener"><span>${T("code")}</span><i>${d.codigo.replace("https://", "")} ↗</i></a>` : ""}</div>`;
+  if (d.codigo && !d.publicacao) h += `<div class="sec"><h3>${T("codeH")}</h3><a class="pub code" href="${d.codigo}" target="_blank" rel="noopener"><span>${T("repo")}</span><i>${d.codigo.replace("https://", "")} ↗</i></a></div>`;
   if (d.custo) h += `<div class="sec"><h3>${T("cost")}</h3><p>${d.custo}</p></div>`;
   if (d.diagramas.length) h += `<div class="sec"><h3>${T("arch")}</h3>${d.diagramas.map(k => `<figure class="dg" data-dg="${k}">${diagram(k)}<figcaption>${dcap(k)}</figcaption></figure>`).join("")}</div>`;
   if (d.galeria) h += `<div class="sec"><h3>${T("screens")}</h3><div class="gv">
@@ -1347,7 +1423,7 @@ function openProject(p) {
   const wx = p.cat.x + p.ox, wy = p.cat.y + p.oy, k = clamp(catK() * 1.25, .8, 1.9);
   if (mobile()) Object.assign(tgt, { k, x: wx + 60 / k, y: wy - (H * .1 - H / 2) / k });
   else {
-    const free = W - panel.offsetWidth - 24, lw = (p.label.length * 12) + 30;
+    const free = W - panel.offsetWidth - 24, lw = Math.max(...wrapL(p.label).map(l => l.length)) * 12 + 30;
     const sx = p.ox < -60 ? Math.min(free - 60, Math.max(free / 2 + 150, lw + 40)) : Math.max(60, Math.min(free / 2 - 80, free - lw - 30));
     Object.assign(tgt, { k, x: wx - (sx - W / 2) / k, y: wy });
   }
