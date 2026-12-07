@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -170,7 +170,7 @@
 <div class="ui">
   <div class="id" id="id">
     <h1>Mat<em>h</em>eus</h1>
-    <p id="bio">Cientista de dados. Construo modelos que saem do notebook e entram em produção.</p>
+    <p id="bio">Staff Data Scientist. I take models from notebook to production.</p>
     <div class="links">
       <a href="https://github.com/MatheusHGK" target="_blank">github</a>
       <a href="https://www.linkedin.com/in/matheus-gobbo" target="_blank">linkedin</a>
@@ -668,7 +668,7 @@ const CATS = [
    ===================================================================== */
 const UI = {
   pt: {
-    bio: "Cientista de dados. Construo modelos que saem do notebook e entram em produção.",
+    bio: "Cientista de dados especialista. Levo modelos do notebook para a produção.",
     cv: "currículo", center: "centralizar", back: "← voltar ao mapa", all: "todas as categorias",
     hintHome: "clique num tema para ver os projetos", hintHomeM: "toque num tema",
     hintCat: "clique num projeto para ver os detalhes · dê zoom para ver as tecnologias", hintCatM: "toque num projeto",
@@ -678,7 +678,7 @@ const UI = {
     excel: "Excel manual", valid: "validado", org: "Fast Shop"
   },
   en: {
-    bio: "Data scientist. I build models that leave the notebook and go into production.",
+    bio: "Staff Data Scientist. I take models from notebook to production.",
     cv: "résumé", center: "center", back: "← back to map", all: "all categories",
     hintHome: "click a theme to see the projects", hintHomeM: "tap a theme",
     hintCat: "click a project to see the details · zoom in to see the technologies", hintCatM: "tap a project",
@@ -907,7 +907,7 @@ const CATS_EN = [
   ] }
 ];
 
-let LANG = "pt"; try { if (localStorage.getItem("lang") === "en") LANG = "en"; } catch (e) {}
+let LANG = "en"; try { if (localStorage.getItem("lang") === "pt") LANG = "pt"; } catch (e) {}
 const T = k => UI[LANG][k];
 const skT = s => LANG === "en" ? (SKILLS_EN[s] || s) : s;
 const dcap = k => LANG === "en" ? DIAGRAMS_EN[k].cap : DIAGRAMS[k].cap;
